@@ -1,0 +1,13 @@
+import type { ReactNode } from "react";
+const I = ({ children }: { children: ReactNode }) => <svg viewBox="0 0 24 24" aria-hidden="true">{children}</svg>;
+export const Home = () => <I><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10" /></I>;
+export const Plus = () => <I><path d="M12 5v14M5 12h14" /></I>;
+export const List = () => <I><path d="M4 6h16M4 12h16M4 18h10" /></I>;
+export const Chat = () => <I><path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.5A8 8 0 1 1 21 12z" /></I>;
+export const User = () => <I><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></I>;
+export const Menu = () => <I><path d="M4 7h16M4 12h16M4 17h16" /></I>;
+export const Bell = () => <I><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0" /></I>;
+export const Racket = () => <I><ellipse cx="9.5" cy="9.5" rx="6" ry="7" transform="rotate(-45 9.5 9.5)" /><path d="M14 14l7 7" /></I>;
+export const Card = () => <I><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M3 10h18" /></I>;
+export const Coins = () => <I><circle cx="12" cy="12" r="8" /><path d="M12 8v8M9.5 10.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4" /></I>;
+export const Logout = () => <I><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9" /></I>;

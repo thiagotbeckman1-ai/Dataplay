@@ -1,0 +1,73 @@
+import { useParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "../lib/supabase";
+import { STATUS_LABEL } from "../lib/status";
+
+const ACTIVE = ["awaiting_upload", "queued", "processing"];
+const mmss = (n: number) => `${Math.floor(n / 60)}:${String(Math.round(n % 60)).padStart(2, "0")}`;
+
+function line(x: unknown): string {
+  if (typeof x === "string") return x;
+  if (x && typeof x === "object") {
+    const o = x as { text?: string; title?: string; description?: string; evidence_timestamps?: number[]; confidence?: string };
+    return [o.text ?? o.title, o.description, o.evidence_timestamps?.length ? `(${o.evidence_timestamps.map(mmss).join(", ")})` : "", o.confidence ? `· confiança ${o.confidence}` : ""].filter(Boolean).join(" ");
+  }
+  return String(x);
+}
+
+function Section({ title, items }: { title: string; items: unknown }) {
+  const arr = Array.isArray(items) ? items : [];
+  if (!arr.length) return null;
+  return <section className="card"><h2>{title}</h2><ul>{arr.map((x, i) => <li key={i}>{line(x)}</li>)}</ul></section>;
+}
+
+type Metric = { label?: string; status: "calculated" | "unavailable"; value?: string | number; confidence?: number; reason?: string };
+
+export default function AnalysisDetail() {
+  const { id } = useParams();
+  const job = useQuery({
+    queryKey: ["job", id],
+    queryFn: async () => { const { data, error } = await supabase.from("analysis_jobs").select("*").eq("id", id!).single(); if (error) throw error; return data; },
+    refetchInterval: (q) => (q.state.data && ACTIVE.includes(q.state.data.status) ? 5000 : false),
+  });
+  const result = useQuery({
+    queryKey: ["result", id], enabled: job.data?.status === "completed",
+    queryFn: async () => { const { data, error } = await supabase.from("analysis_results").select("*").eq("analysis_job_id", id!).maybeSingle(); if (error) throw error; return data; },
+  });
+
+  if (job.isLoading) return <span className="mu">Carregando…</span>;
+  if (job.isError || !job.data) return <div className="card">Não encontramos esta análise.</div>;
+  const j = job.data, rs = result.data;
+  const metrics = Object.entries((rs?.metrics ?? {}) as Record<string, Metric>);
+
+  return (
+    <>
+      <section className="card">
+        <h1>{j.title}</h1>
+        <b style={{ color: j.status === "failed" ? "var(--danger)" : "var(--brand)" }}>{STATUS_LABEL[j.status] ?? j.status}</b>
+        {j.status === "queued" && <span className="mu">Seu vídeo foi recebido e aguarda processamento. Avisaremos quando o resultado estiver pronto.</span>}
+        {j.status === "processing" && <span className="mu">Analisando… {j.progress}%</span>}
+        {j.status === "failed" && <span>A análise falhou{j.error_message ? `: ${j.error_message}` : ""}. Se foi uma falha técnica, o crédito é devolvido.</span>}
+        {j.status === "cancelled" && <span className="mu">Análise cancelada. O crédito foi devolvido.</span>}
+      </section>
+      {rs && (
+        <>
+          {rs.summary && <section className="card"><h2>Resumo</h2><span>{rs.summary}</span></section>}
+          <Section title="Pontos fortes" items={rs.strengths} />
+          <Section title="Oportunidades de evolução" items={rs.improvement_areas} />
+          <Section title="Técnica" items={rs.technical_findings} />
+          <Section title="Decisões táticas" items={rs.tactical_findings} />
+          <Section title="Exercícios recomendados" items={rs.exercises} />
+          {metrics.length > 0 && (
+            <section className="card"><h2>Métricas</h2>
+              {metrics.map(([k, m]) => m.status === "calculated"
+                ? <span key={k}>{m.label ?? k}: {String(m.value)}{typeof m.confidence === "number" ? ` (confiança ${Math.round(m.confidence * 100)}%)` : ""}</span>
+                : <span key={k} className="mu">{m.label ?? k}: indisponível{m.reason ? ` — ${m.reason}` : ""}</span>)}
+            </section>
+          )}
+          <Section title="Limitações e confiança" items={rs.confidence_notes} />
+        </>
+      )}
+    </>
+  );
+}

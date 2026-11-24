@@ -1,0 +1,113 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "./lib/auth";
+import { supabase } from "./lib/supabase";
+import { useIsAdmin, useProfile, useUnreadCount } from "./lib/queries";
+import * as Ic from "./lib/icons";
+import Login from "./pages/Login";
+import Signup from "./pages/Signup";
+import Home from "./pages/Home";
+import History from "./pages/History";
+import Profile from "./pages/Profile";
+import NewAnalysis from "./pages/NewAnalysis";
+import AnalysisDetail from "./pages/AnalysisDetail";
+import Ledger from "./pages/Ledger";
+import Coach from "./pages/Coach";
+import Racket from "./pages/Racket";
+import Plans from "./pages/Plans";
+import Notifications from "./pages/Notifications";
+
+const TABS: { to: string; label: string; icon: ReactNode; end?: boolean; go?: boolean }[] = [
+  { to: "/", label: "Início", icon: <Ic.Home />, end: true },
+  { to: "/history", label: "Relatórios", icon: <Ic.List /> },
+  { to: "/new", label: "Analisar", icon: <Ic.Plus />, go: true },
+  { to: "/coach", label: "Treinador", icon: <Ic.Chat /> },
+  { to: "/profile", label: "Perfil", icon: <Ic.User /> },
+];
+
+function Drawer({ onClose }: { onClose: () => void }) {
+  const { data: admin } = useIsAdmin();
+  const profile = useProfile();
+  const nav = useNavigate();
+  useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
+  const link = (to: string, icon: ReactNode, label: string) => (
+    <NavLink to={to} end={to === "/"} onClick={onClose} className={({ isActive }) => (isActive ? "on" : "")}>{icon}{label}</NavLink>
+  );
+  return (
+    <>
+      <div className="scrim" onClick={onClose} aria-hidden="true" />
+      <nav className="menu" aria-label="Menu">
+        <strong className="brand" style={{ margin: "0 12px", fontSize: 22, color: "#7c3aed" }}>DataPlay</strong>
+        <span className="who">{profile.data?.display_name ?? "Atleta"}</span>
+        <h3>Recursos</h3>
+        {link("/racket", <Ic.Racket />, "Análise de raquete")}
+        {link("/plans", <Ic.Card />, "Planos")}
+        {link("/ledger", <Ic.Coins />, "Créditos")}
+        {link("/notifications", <Ic.Bell />, "Avisos")}
+        {admin && (<><h3>Administração</h3>{link("/?tab=searchin", <Ic.User />, "SearchIN e custos")}</>)}
+        <div style={{ flex: 1 }} />
+        <button onClick={async () => { await supabase.auth.signOut(); onClose(); nav("/login"); }}><Ic.Logout />Sair</button>
+      </nav>
+    </>
+  );
+}
+
+function Shell() {
+  const { session, loading } = useAuth();
+  const [open, setOpen] = useState(false);
+  const loc = useLocation();
+  const unread = useUnreadCount();
+  useEffect(() => { window.scrollTo(0, 0); }, [loc.pathname]);
+  if (loading) return <p className="center mu">Carregando…</p>;
+  if (!session) return <Navigate to="/login" replace />;
+  const n = unread.data ?? 0;
+  return (
+    <div className="app">
+      <header className="top">
+        <button className="icon-btn" aria-label="Abrir menu" aria-expanded={open} onClick={() => setOpen(true)}><Ic.Menu /></button>
+        <strong className="brand">DataPlay</strong>
+        <NavLink to="/notifications" className="icon-btn plain" aria-label={n ? `Avisos, ${n} não lidos` : "Avisos"}>
+          <Ic.Bell />{n > 0 && <span className="badge">{n > 9 ? "9+" : n}</span>}
+        </NavLink>
+      </header>
+      {open && <Drawer onClose={() => setOpen(false)} />}
+      <main><Outlet /></main>
+      <nav className="tabbar" aria-label="Principal">
+        {TABS.map((t) => (
+          <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => `tab${t.go ? " go" : ""}${isActive ? " on" : ""}`}>
+            {t.go ? <span className="pill">{t.icon}</span> : t.icon}
+            {t.label}
+          </NavLink>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+function Public({ children }: { children: JSX.Element }) {
+  const { session, loading } = useAuth();
+  if (loading) return <p className="center mu">Carregando…</p>;
+  return session ? <Navigate to="/" replace /> : children;
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<Public><Login /></Public>} />
+      <Route path="/signup" element={<Public><Signup /></Public>} />
+      <Route element={<Shell />}>
+        <Route index element={<Home />} />
+        <Route path="history" element={<History />} />
+        <Route path="plans" element={<Plans />} />
+        <Route path="racket" element={<Racket />} />
+        <Route path="coach" element={<Coach />} />
+        <Route path="ledger" element={<Ledger />} />
+        <Route path="profile" element={<Profile />} />
+        <Route path="notifications" element={<Notifications />} />
+        <Route path="new" element={<NewAnalysis />} />
+        <Route path="analysis/:id" element={<AnalysisDetail />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}

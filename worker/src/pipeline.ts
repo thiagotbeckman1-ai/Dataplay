@@ -1,0 +1,67 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Analyzer } from "./ai/types";
+import type { Config } from "./config";
+import { PipelineError } from "./errors";
+import { withTimestamps } from "./evidence";
+import { extractFrames, probeDuration } from "./frames";
+import { buildMetrics } from "./metrics";
+import { setProgress, type Job } from "./queue";
+import { AnalysisSchema } from "./schema";
+import type { R2 } from "./storage";
+import { log } from "./log";
+
+export async function runPipeline(job: Job, d: { db: SupabaseClient; r2: R2; analyzer: Analyzer; cfg: Config }) {
+  const { db, r2, analyzer, cfg } = d;
+  if (!job.video_id) throw new PipelineError("video_missing", "Vídeo removido antes do processamento", false);
+  const dir = await mkdtemp(join(tmpdir(), "dataplay-"));
+  try {
+    const { data: video } = await db.from("videos").select("storage_key, upload_status").eq("id", job.video_id).maybeSingle();
+    if (!video || video.upload_status !== "uploaded") throw new PipelineError("video_missing", "Vídeo indisponível", false);
+
+    await setProgress(db, job.id, 5);
+    const file = join(dir, "input");
+    await r2.download(video.storage_key, file);
+
+    await setProgress(db, job.id, 25);
+    const duration = await probeDuration(file);
+    const frames = await extractFrames(file, dir, duration, cfg.maxFrames, cfg.frameWidth);
+    await setProgress(db, job.id, 45);
+
+    const { data: profile } = await db.from("profiles").select("skill_level, dominant_hand").eq("id", job.user_id).maybeSingle();
+    const raw = await analyzer.analyze(frames, { skillLevel: profile?.skill_level ?? null, dominantHand: profile?.dominant_hand ?? null, durationSeconds: duration });
+    await setProgress(db, job.id, 85);
+
+    const parsed = AnalysisSchema.safeParse(raw.json);
+    if (!parsed.success) throw new PipelineError("ai_invalid_output", "Resposta da IA fora do formato esperado", true);
+    const r = parsed.data;
+    const f = frames.map(({ index, timestamp }) => ({ index, timestamp }));
+
+    const result = {
+      summary: r.summary,
+      strengths: withTimestamps(r.strengths, f),
+      improvement_areas: withTimestamps(r.improvement_areas, f),
+      technical_findings: withTimestamps(r.technical_findings, f),
+      tactical_findings: withTimestamps(r.tactical_findings, f),
+      exercises: r.exercises,
+      metrics: buildMetrics({ durationSeconds: duration, framesAnalyzed: frames.length }),
+      confidence_notes: [
+        `Análise feita a partir de ${frames.length} quadros amostrados do vídeo, não do vídeo contínuo.`,
+        "Velocidade, contagem de golpes e movimentação contínua não foram medidas.",
+        ...r.confidence_notes,
+      ],
+      model_version: raw.model,
+    };
+
+    const { error } = await db.rpc("complete_analysis_job", { p_job: job.id, p_result: result });
+    if (error) throw new PipelineError("save_failed", "Não foi possível salvar o resultado", true);
+    // Uso real de IA: base do modelo de custos (falha aqui não invalida a análise já concluída).
+    const { error: ue } = await db.from("analysis_usage").upsert({ analysis_job_id: job.id, user_id: job.user_id, model: raw.model, frames: frames.length, video_seconds: duration, input_tokens: raw.inputTokens ?? null, output_tokens: raw.outputTokens ?? null });
+    if (ue) log("usage_save_failed", { jobId: job.id, code: ue.code });
+    log("job_completed", { jobId: job.id, frames: frames.length, inputTokens: raw.inputTokens, outputTokens: raw.outputTokens });
+  } finally {
+    await rm(dir, { recursive: true, force: true }); // limpa arquivos temporários sempre
+  }
+}

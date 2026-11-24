@@ -1,0 +1,106 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "./supabase";
+
+const must = <T,>(r: { data: T | null; error: unknown }) => { if (r.error) throw r.error; return r.data as T; };
+
+export const useProfile = () => useQuery({ queryKey: ["profile"], queryFn: async () => must(await supabase.from("profiles").select("*").single()) });
+export const useCredits = () => useQuery({ queryKey: ["credits"], queryFn: async () => must(await supabase.from("credit_accounts").select("available_credits, reserved_credits").single()) });
+export const useAnalysisCost = (type: string) => useQuery({ queryKey: ["cost", type], queryFn: async () => must(await supabase.from("analysis_costs").select("credits").eq("analysis_type", type).single()).credits as number });
+export const useLedger = () => useQuery({ queryKey: ["ledger"], queryFn: async () => must(await supabase.from("credit_transactions").select("id, amount, transaction_type, description, created_at").order("created_at", { ascending: false }).limit(100)) });
+
+export const usePlan = () => useQuery({
+  queryKey: ["plan"],
+  queryFn: async () => {
+    const { data: sub } = await supabase.from("subscriptions").select("plan_code").eq("status", "active")
+      .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    return must(await supabase.from("plans").select("*").eq("code", sub?.plan_code ?? "free").single());
+  },
+});
+
+export const useJobs = (limit?: number) => useQuery({
+  queryKey: ["jobs", limit ?? "all"],
+  queryFn: async () => {
+    let q = supabase.from("analysis_jobs").select("id, title, status, progress, created_at").order("created_at", { ascending: false });
+    if (limit) q = q.limit(limit);
+    return must(await q);
+  },
+});
+
+/** Contagem de achados por análise concluída (dados reais de analysis_results). */
+export const useFindingCounts = () => useQuery({
+  queryKey: ["finding-counts"],
+  queryFn: async () => {
+    const rows = must(await supabase.from("analysis_results").select("id, strengths, improvement_areas, created_at, analysis_jobs(title)").order("created_at"));
+    return (rows as any[]).map((r) => ({
+      id: r.id as string, title: (r.analysis_jobs?.title ?? "Análise") as string, date: r.created_at as string,
+      strengths: Array.isArray(r.strengths) ? r.strengths.length : 0,
+      improvements: Array.isArray(r.improvement_areas) ? r.improvement_areas.length : 0,
+    }));
+  },
+});
+
+/** Sugestões reais da análise concluída mais recente (exercícios e oportunidades). */
+export const useLatestSuggestions = () => useQuery({
+  queryKey: ["suggestions"],
+  queryFn: async () => {
+    const { data, error } = await supabase.from("analysis_results").select("exercises, improvement_areas").order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (error) throw error;
+    const txt = (x: unknown) => (typeof x === "string" ? x : (x as { text?: string; title?: string; description?: string })?.text ?? [(x as { title?: string })?.title, (x as { description?: string })?.description].filter(Boolean).join(": "));
+    return { exercises: ((data?.exercises as unknown[]) ?? []).map(txt).filter(Boolean), improvements: ((data?.improvement_areas as unknown[]) ?? []).map(txt).filter(Boolean) };
+  },
+});
+
+export const useRacket = () => useQuery({
+  queryKey: ["racket"],
+  queryFn: async () => {
+    const { data, error } = await supabase.from("racket_profiles").select("*").order("updated_at", { ascending: false }).limit(1).maybeSingle();
+    if (error) throw error; return data;
+  },
+});
+
+export const usePlans = () => useQuery({
+  queryKey: ["plans"],
+  queryFn: async () => must(await supabase.from("plans").select("code, name, kind, monthly_credits, max_video_mb, max_video_seconds, coach_daily_messages, duration_hours").eq("active", true).order("monthly_credits")),
+});
+
+export const useSubscription = () => useQuery({
+  queryKey: ["subscription"],
+  queryFn: async () => {
+    const { data, error } = await supabase.from("subscriptions").select("plan_code, status, starts_at, expires_at")
+      .eq("status", "active").or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (error) throw error; return data;
+  },
+});
+
+// ===== Notificações =====
+export const useNotifications = () => useQuery({
+  queryKey: ["notifications"],
+  queryFn: async () => must(await supabase.from("notifications").select("id, kind, title, body, url, read_at, created_at").order("created_at", { ascending: false }).limit(50)),
+  refetchInterval: 30_000,
+});
+export const useUnreadCount = () => useQuery({
+  queryKey: ["unread"],
+  queryFn: async () => {
+    const { count, error } = await supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null);
+    if (error) throw error; return count ?? 0;
+  },
+  refetchInterval: 30_000,
+});
+
+// ===== Admin (SearchIN) — as funções falham com "forbidden" para quem não é admin =====
+export const useIsAdmin = () => useQuery({
+  queryKey: ["is-admin"], staleTime: 5 * 60_000,
+  queryFn: async () => { const { data, error } = await supabase.rpc("is_admin"); if (error) return false; return data === true; },
+});
+const rpc = async <T,>(fn: string, args?: Record<string, unknown>) => must(await supabase.rpc(fn, args) as { data: T | null; error: unknown });
+export type AdminOverview = { users_total: number; users_new_7d: number; users_new_30d: number; active_7d: number; active_30d: number; paying: number; jobs_total: number; jobs_completed: number; jobs_failed: number; credits_consumed_30d: number; coach_messages_30d: number };
+export type AdminFunnel = { signed_up: number; created_job: number; completed_job: number; returned: number };
+export type AdminUser = { user_id: string; email_masked: string | null; display_name: string | null; joined_at: string; plan: string; jobs: number; completed: number; credits_consumed: number; last_activity: string | null };
+export type UsageDay = { day: string; analyses: number; frames: number; input_tokens: number; output_tokens: number };
+export const useAdminOverview = (on: boolean) => useQuery({ queryKey: ["adm-overview"], enabled: on, queryFn: () => rpc<AdminOverview>("admin_overview") });
+export const useAdminFunnel = (days: number, on: boolean) => useQuery({ queryKey: ["adm-funnel", days], enabled: on, queryFn: () => rpc<AdminFunnel>("admin_funnel", { p_days: days }) });
+export const useAdminDaily = (days: number, on: boolean) => useQuery({ queryKey: ["adm-daily", days], enabled: on, queryFn: () => rpc<{ day: string; signups: number; jobs: number }[]>("admin_signups_daily", { p_days: days }) });
+export const useAdminPlans = (on: boolean) => useQuery({ queryKey: ["adm-plans"], enabled: on, queryFn: () => rpc<{ plan: string; users: number }[]>("admin_plan_breakdown") });
+export const useAdminUsers = (search: string, on: boolean) => useQuery({ queryKey: ["adm-users", search], enabled: on, queryFn: () => rpc<AdminUser[]>("admin_user_list", { p_search: search || null, p_limit: 50, p_offset: 0 }) });
+export const useAdminUsage = (days: number, on: boolean) => useQuery({ queryKey: ["adm-usage", days], enabled: on, queryFn: () => rpc<UsageDay[]>("admin_usage_daily", { p_days: days }) });
+export const useAnalysisCosts = () => useQuery({ queryKey: ["analysis-costs"], queryFn: async () => must(await supabase.from("analysis_costs").select("analysis_type, credits")) });
