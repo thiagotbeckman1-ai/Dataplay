@@ -57,7 +57,7 @@ export default function NewAnalysis() {
       });
       jobId = created.jobId;
       task.current = FileSystem.createUploadTask(created.uploadUrl, video.uri, {
-        httpMethod: "PUT", uploadType: FileSystem.FileSystemUploadType.BINARY_CONTENT, headers: { "Content-Type": video.mime },
+        httpMethod: "PUT", uploadType: FileSystem.FileSystemUploadType.MULTIPART, fieldName: "file", mimeType: video.mime, parameters: { cacheControl: "3600" },
       }, (p) => setProgress(p.totalBytesExpectedToSend ? p.totalBytesSent / p.totalBytesExpectedToSend : 0));
       const up = await task.current.uploadAsync();
       if (cancelled.current) throw Object.assign(new Error("cancelled"), { code: "cancelled" });

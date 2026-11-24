@@ -1,11 +1,11 @@
-# DataPlay (React Native + Expo + Supabase + Cloudflare R2)
+# DataPlay (React Native + Expo + Supabase)
 
 Reconstrução do MVP do Base44. Fatias prontas: app (cadastro/login, início, histórico, perfil, envio de vídeo), créditos atômicos e **worker de análise com IA** (`worker/`).
 
 ## O que já está implementado (código escrito)
 - Auth por e-mail/senha, recuperação de senha, sessão em SecureStore, logout.
 - Início (créditos, plano, últimas análises), Histórico, Perfil esportivo (nome, nível, mão dominante).
-- Nova análise: seleção, prévia, validação de formato/tamanho/duração, custo antes do envio, confirmação, upload direto ao R2 com progresso e cancelamento.
+- Nova análise: seleção, prévia, validação de formato/tamanho/duração, custo antes do envio, confirmação, upload direto ao Supabase Storage com progresso e cancelamento.
 - Migration SQL com RLS, planos/custos configuráveis, reserva e liquidação de créditos (idempotentes) e perfil+créditos no cadastro.
 - Edge Functions: `create-analysis`, `complete-upload`, `cancel-analysis`.
 - Resultado da análise exibido a partir de `analysis_results`; métricas só aparecem se `status = "calculated"`.
@@ -19,22 +19,22 @@ Reconstrução do MVP do Base44. Fatias prontas: app (cadastro/login, início, h
 
 ## O que foi verificado
 - Rodei de fato os **6 testes** do worker (`worker/tests`: plano de quadros, métricas, evidências) — passaram. São só as funções puras.
-- **Não** rodei: `npm install`, `tsc`, lint do app, as migrations no Postgres, as Edge Functions, o worker com ffmpeg/R2/IA reais nem o app no celular. O código foi escrito sem rede; espere ajustes de versão (`npx expo install --fix`) e pequenos erros de tipo.
+- **Não** rodei: `npm install`, `tsc`, lint do app, as migrations no Postgres, as Edge Functions, o worker com ffmpeg/Storage/IA reais nem o app no celular. O código foi escrito sem rede; espere ajustes de versão (`npx expo install --fix`) e pequenos erros de tipo.
 
 ## Worker de análise (`worker/`)
-Fluxo: pega job (`claim_analysis_job`, SKIP LOCKED) → baixa o vídeo do R2 em streaming → ffprobe/ffmpeg extrai até `MAX_FRAMES` quadros → IA (interface `Analyzer`, provedor `anthropic` implementado) → validação com zod → grava resultado e consome o crédito numa única transação SQL.
+Fluxo: pega job (`claim_analysis_job`, SKIP LOCKED) → baixa o vídeo do Storage em streaming → ffprobe/ffmpeg extrai até `MAX_FRAMES` quadros → IA (interface `Analyzer`, provedor `anthropic` implementado) → validação com zod → grava resultado e consome o crédito numa única transação SQL.
 - Falha recuperável (rede, 429, 5xx, JSON inválido) reenfileira até `MAX_ATTEMPTS`; falha definitiva ou tentativas esgotadas marca `failed` e **devolve o crédito**. Jobs abandonados (worker caiu) são retomados após `STALE_SECONDS`.
-- A cada 5 min cancela envios que nunca terminaram (devolve crédito); a cada hora apaga do R2 os vídeos com retenção vencida (30 dias por padrão, `VIDEO_RETENTION_DAYS`).
+- A cada 5 min cancela envios que nunca terminaram (devolve crédito); a cada hora apaga do Storage os vídeos com retenção vencida (30 dias por padrão, `VIDEO_RETENTION_DAYS`).
 - **Métricas vêm do código, não do modelo**: só duração e nº de quadros são "calculadas"; velocidade, rastreio, mapa de calor e contagem de golpes saem como "indisponível". Achados sem quadro de evidência válido são descartados.
 - Como rodar: `cd worker && npm install && npm test`; para subir: configure as variáveis do `.env.example` e `npm start` (ou `docker build`). Escale rodando mais processos.
-- Custo por análise ≈ (MAX_FRAMES imagens + texto) como entrada + até `AI_MAX_OUTPUT_TOKENS` de saída, mais o worker e o R2. Preencha com a tabela de preços atual do seu provedor; limite o gasto reduzindo `MAX_FRAMES`/`FRAME_WIDTH`.
+- Custo por análise ≈ (MAX_FRAMES imagens + texto) como entrada + até `AI_MAX_OUTPUT_TOKENS` de saída, mais o worker e o armazenamento. Preencha com a tabela de preços atual do seu provedor; limite o gasto reduzindo `MAX_FRAMES`/`FRAME_WIDTH`.
 
 ## Como executar
 1. `npm install && npx expo install --fix`
 2. Crie um projeto Supabase; aplique `supabase/migrations/0001_core.sql` (`supabase db push`).
 3. Copie `.env.example` para `.env` e preencha `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_ANON_KEY`.
-4. Cloudflare R2: crie um bucket privado e um token de API (leitura/escrita). Configure CORS do bucket para permitir `PUT`.
-5. Segredos das functions: `supabase secrets set CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_R2_BUCKET=... CLOUDFLARE_R2_ACCESS_KEY_ID=... CLOUDFLARE_R2_SECRET_ACCESS_KEY=...`
+4. Storage: a migration `0007` cria o bucket privado `dataplay` (não precisa de CORS nem de outro serviço). Confira o limite de tamanho por arquivo e de espaço do seu plano do Supabase em Settings → Storage: vídeos maiores que o limite global do projeto serão recusados.
+5. Segredos das functions: `supabase secrets set VIDEO_RETENTION_DAYS=30 AI_API_KEY=... AI_MODEL=...` (o bucket é `dataplay` por padrão; mude com `STORAGE_BUCKET`).
 6. Aplique também `supabase/migrations/0002_worker.sql` e `0003_coach.sql` e `0004_racket.sql` e `0005_billing.sql`.
 7. `supabase functions deploy create-analysis complete-upload cancel-analysis coach-chat racket-upload-url racket-identify racket-lookup racket-save billing-checkout billing-portal`
 8. Suba o worker (seção acima).
@@ -42,17 +42,17 @@ Fluxo: pega job (`claim_analysis_job`, SKIP LOCKED) → baixa o vídeo do R2 em 
 
 ## Decisões e limites conhecidos
 - Planos e custos ficam em `plans` e `analysis_costs`; os valores semeados são **de demonstração**.
-- A duração do vídeo vem do aparelho e não é reverificada no servidor; tamanho é verificado no R2.
+- A duração do vídeo vem do aparelho e não é reverificada no servidor; tamanho é verificado no Storage.
 - Campos do MVP sem validação (velocidade da bola, heatmaps, categoria A–D, accuracy_score) **não foram migrados**.
 - Lesões, peso e idade do MVP não foram coletados (dados sensíveis); entrarão como opcionais se forem necessários.
 - Marketplace, social, ligas e BBQ ficaram fora da v1.
 - Identidade visual provisória (`src/lib/theme.ts`).
 
 ## Projeto web (`web/`): React + Vite + TypeScript
-Mesmo backend (Supabase, Edge Functions, R2) e as mesmas regras do app nativo; telas e consultas foram escritas para serem portadas para o React Native.
+Mesmo backend (Supabase: banco, Edge Functions e Storage) e as mesmas regras do app nativo; telas e consultas foram escritas para serem portadas para o React Native.
 - Telas com backend real: cadastro, login e recuperação de senha, início com **painel acumulado** (contagens reais de `analysis_results`), nova análise (validação, custo, confirmação, upload com progresso e cancelamento), resultado, histórico, perfil e **movimentações de crédito** (`credit_transactions`).
 - Rodar: `cd web && npm install && cp .env.example .env` (preencha as duas variáveis) `&& npm run dev`.
-- No R2, configure CORS permitindo `PUT` e `Content-Type` a partir da origem do site; no Supabase Auth, cadastre a URL do site em Redirect URLs.
+- No Supabase Auth, cadastre a URL do site em Redirect URLs.
 - **Não foi executado** (`npm install`, `tsc`, `vite build` e o app no navegador ficaram sem rodar, por falta de rede).
 - Ainda sem backend, portanto fora do projeto web: treinador virtual, raquete por foto, planos/Day Use/pagamentos, notificações, compartilhar resumo, exclusão de conta/vídeos/análises e exportação de dados. A prévia navegável em React mostra como ficarão.
 
@@ -64,11 +64,11 @@ Mesmo backend (Supabase, Edge Functions, R2) e as mesmas regras do app nativo; t
 - Fora desta etapa: o treinador **não** responde sobre raquete (módulo ainda sem backend); excluir conversas pelo app e controle de custo por usuário além da cota diária.
 
 ## Raquete (`racket-*`)
-- Fluxo: foto → URL assinada → R2 (privado) → `racket-identify` (IA de visão sugere marca/modelo/formato só do que é visível) → **você confirma/corrige** → `racket-save` valida e calcula **no servidor** a nota de compatibilidade (0 a 10, regras gerais por nível, formato, equilíbrio e peso), os motivos e as alternativas.
+- Fluxo: foto → URL assinada → Storage (privado) → `racket-identify` (IA de visão sugere marca/modelo/formato só do que é visível) → **você confirma/corrige** → `racket-save` valida e calcula **no servidor** a nota de compatibilidade (0 a 10, regras gerais por nível, formato, equilíbrio e peso), os motivos e as alternativas.
 - Honestidade: peso/equilíbrio/formato só são preenchidos pela foto se estiverem visíveis; especificações de modelos conhecidos vêm exclusivamente da tabela `racket_catalog`, que **você** precisa popular com dados verificados (começa vazia). Sem catálogo, as alternativas são perfis de características, nunca modelos inventados. A nota exige o nível no perfil.
 - Limites: identificações por foto limitadas por dia (`RACKET_ID_DAILY_LIMIT`, padrão 10). O treinador passa a conhecer a raquete e a nota.
 - Verificado: 7 testes das regras da raquete e 6 do treinador (13 no total, `node --test supabase/tests/*.test.ts`). **Não verificado:** migration, funções no Deno, identificação real por IA, tela no navegador.
-- Pendente: apagar a raquete e a foto do R2 pelo app (hoje a foto fica até você limpar o bucket), e a aba equivalente no app React Native.
+- Pendente: apagar a raquete e a foto do Storage pelo app (hoje a foto fica até você limpar o bucket), e a aba equivalente no app React Native.
 
 ## Verificação automática (GitHub Actions)
 `.github/workflows/ci.yml` roda a cada push e pull request: testes das regras puras (supabase e worker), build do projeto web (inclui checagem de tipos), checagem de tipos do worker e do app nativo. **O workflow ainda não rodou**: os testes de regras eu executei localmente, mas as checagens de tipos e o build dependem de `npm install` e podem falhar na primeira execução; corrija os erros apontados pelo log.
@@ -93,3 +93,9 @@ Depois da foto (ou digitando marca e modelo), o botão **Buscar especificações
 - **SearchIN (aba do painel, só admin):** cadastros, ativos 7/30 dias, assinantes, funil de ativação, cadastros × análises por dia, usuários por plano e lista com e-mail mascarado. É uma interpretação minha de "SearchIN" (não tive acesso ao original): ajuste as métricas se faltar algo. Para ser admin: `insert into public.admins (user_id) values ('<uuid>');` no SQL Editor. As funções `admin_*` recusam quem não está na tabela.
 - **Custos (aba do painel, só admin):** calculadora de custo de IA por análise e preço mínimo; veja `docs/cost-model.md`. O worker passa a gravar tokens por análise em `analysis_usage`.
 - **Não verificado:** assim como antes, não pude instalar dependências aqui, então `tsc`, `vite build`, a migration 0006 e o push real **não foram executados**. Rode o CI ou `cd web && npm install && npm run build`. Testes de funções puras (cost, worker, supabase) passam.
+
+## Armazenamento: Supabase Storage no lugar do Cloudflare R2
+- Um serviço a menos: vídeos e fotos ficam no bucket privado `dataplay` (migration `0007`), acessados só por URL assinada.
+- Upload assinado do Supabase vale por tempo fixo (cerca de 2 horas) e usa corpo multipart; o web e o app nativo já enviam assim.
+- **Não verificado:** upload multipart pelo app nativo (Expo `createUploadTask`) e o upload assinado em geral precisam de teste real. Custo e limites do Storage devem ser conferidos no plano contratado (campo "Armazenamento" da aba Custos).
+- Se um dia o volume de vídeo pesar, dá para voltar a um bucket S3 compatível trocando só `worker/src/storage.ts` e as 4 Edge Functions de upload.

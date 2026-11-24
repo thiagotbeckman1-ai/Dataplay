@@ -1,7 +1,6 @@
 // Sugere marca/modelo/formato a partir da foto. O resultado é SÓ uma sugestão: o usuário confirma antes de salvar.
-import { GetObjectCommand } from "npm:@aws-sdk/client-s3@3";
 import { Buffer } from "node:buffer";
-import { BUCKET, admin, getUserId, json, preflight, r2 } from "../_shared/common.ts";
+import { BUCKET, admin, getUserId, json, preflight } from "../_shared/common.ts";
 import { parseIdentification } from "../_shared/racket.ts";
 
 const IMAGES = ["image/jpeg", "image/png", "image/webp"];
@@ -26,10 +25,11 @@ Deno.serve(async (req) => {
   const { data: usage } = await db.from("racket_identifications").insert({ user_id: userId }).select("id").single();
 
   try {
-    const obj = await r2().send(new GetObjectCommand({ Bucket: BUCKET(), Key: imageKey }));
-    const mime = obj.ContentType ?? "";
-    if (!IMAGES.includes(mime) || Number(obj.ContentLength) > 8 * 1024 * 1024) throw new Error("bad_image");
-    const bytes = await obj.Body!.transformToByteArray();
+    const dl = await db.storage.from(BUCKET()).download(imageKey);
+    if (dl.error || !dl.data) throw new Error("bad_image");
+    const mime = dl.data.type ?? "";
+    if (!IMAGES.includes(mime) || dl.data.size > 8 * 1024 * 1024) throw new Error("bad_image");
+    const bytes = new Uint8Array(await dl.data.arrayBuffer());
 
     const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",

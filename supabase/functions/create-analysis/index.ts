@@ -1,7 +1,5 @@
-// Valida plano/limites, reserva crédito de forma atômica e devolve uma URL de upload temporária (R2).
-import { PutObjectCommand } from "npm:@aws-sdk/client-s3@3";
-import { getSignedUrl } from "npm:@aws-sdk/s3-request-presigner@3";
-import { ALLOWED_MIME, BUCKET, admin, getUserId, json, preflight, r2 } from "../_shared/common.ts";
+// Valida plano/limites, reserva crédito de forma atômica e devolve uma URL de upload temporária (Supabase Storage).
+import { ALLOWED_MIME, BUCKET, admin, getUserId, json, preflight } from "../_shared/common.ts";
 
 Deno.serve(async (req) => {
   const pre = preflight(req);
@@ -45,9 +43,8 @@ Deno.serve(async (req) => {
   const row = data[0];
 
   const { data: video } = await db.from("videos").select("storage_key").eq("id", row.video_id).single();
-  const uploadUrl = await getSignedUrl(
-    r2(), new PutObjectCommand({ Bucket: BUCKET(), Key: video!.storage_key, ContentType: mimeType }),
-    { expiresIn: 900 },
-  );
+  const signed = await db.storage.from(BUCKET()).createSignedUploadUrl(video!.storage_key);
+  if (signed.error) { console.error("signed_upload", signed.error.message); return json({ error: "internal" }, 500); }
+  const uploadUrl = signed.data.signedUrl;
   return json({ jobId: row.job_id, uploadUrl, duplicated: row.duplicated });
 });

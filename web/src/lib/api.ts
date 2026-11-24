@@ -31,17 +31,19 @@ export async function callFunction<T>(name: string, body: unknown): Promise<T> {
   return data as T;
 }
 
-/** Upload direto ao R2 por URL assinada, com progresso e cancelamento. */
+/** Upload direto ao Supabase Storage por URL assinada (multipart, como o supabase-js), com progresso e cancelamento. */
 export function uploadFile(url: string, file: File, onProgress: (p: number) => void) {
   const xhr = new XMLHttpRequest();
   const done = new Promise<void>((resolve, reject) => {
     xhr.open("PUT", url);
-    xhr.setRequestHeader("Content-Type", file.type);
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
     xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(Object.assign(new Error("upload"), { code: "upload_not_found" })));
     xhr.onerror = () => reject(Object.assign(new Error("upload"), { code: "upload_not_found" }));
     xhr.onabort = () => reject(Object.assign(new Error("cancelled"), { code: "cancelled" }));
-    xhr.send(file);
+    const form = new FormData();
+    form.append("cacheControl", "3600");
+    form.append("", file); // mesmo formato do uploadToSignedUrl do supabase-js
+    xhr.send(form);
   });
   return { done, abort: () => xhr.abort() };
 }

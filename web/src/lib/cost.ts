@@ -35,7 +35,7 @@ export type Economics = {
   usdToBrl: number;
   analysisAiUsd: number;       // custo de IA por análise
   coachMessageAiUsd: number;   // custo de IA por mensagem do treinador
-  storageUsdPerAnalysis: number; // R2: vídeo (30 dias) + quadros; preencha com o preço vigente
+  storageUsdPerAnalysis: number; // Storage: vídeo (30 dias) + quadros; preencha com o preço vigente
   analysesPerMonth: number;    // uso médio por assinante
   coachMessagesPerMonth: number;
   failureRate: number;         // 0–1: falhas gastam IA mas devolvem o crédito

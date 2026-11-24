@@ -10,11 +10,11 @@ import { extractFrames, probeDuration } from "./frames";
 import { buildMetrics } from "./metrics";
 import { setProgress, type Job } from "./queue";
 import { AnalysisSchema } from "./schema";
-import type { R2 } from "./storage";
+import type { Storage } from "./storage";
 import { log } from "./log";
 
-export async function runPipeline(job: Job, d: { db: SupabaseClient; r2: R2; analyzer: Analyzer; cfg: Config }) {
-  const { db, r2, analyzer, cfg } = d;
+export async function runPipeline(job: Job, d: { db: SupabaseClient; store: Storage; analyzer: Analyzer; cfg: Config }) {
+  const { db, store, analyzer, cfg } = d;
   if (!job.video_id) throw new PipelineError("video_missing", "Vídeo removido antes do processamento", false);
   const dir = await mkdtemp(join(tmpdir(), "dataplay-"));
   try {
@@ -23,7 +23,7 @@ export async function runPipeline(job: Job, d: { db: SupabaseClient; r2: R2; ana
 
     await setProgress(db, job.id, 5);
     const file = join(dir, "input");
-    await r2.download(video.storage_key, file);
+    await store.download(video.storage_key, file);
 
     await setProgress(db, job.id, 25);
     const duration = await probeDuration(file);

@@ -1,5 +1,4 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { S3Client } from "npm:@aws-sdk/client-s3@3";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -22,15 +21,6 @@ export async function getUserId(req: Request): Promise<string | null> {
   return error ? null : data.user?.id ?? null;
 }
 
-export const r2 = () =>
-  new S3Client({
-    region: "auto",
-    endpoint: `https://${Deno.env.get("CLOUDFLARE_ACCOUNT_ID")}.r2.cloudflarestorage.com`,
-    credentials: {
-      accessKeyId: Deno.env.get("CLOUDFLARE_R2_ACCESS_KEY_ID")!,
-      secretAccessKey: Deno.env.get("CLOUDFLARE_R2_SECRET_ACCESS_KEY")!,
-    },
-  });
-
-export const BUCKET = () => Deno.env.get("CLOUDFLARE_R2_BUCKET")!;
+/** Bucket privado do Supabase Storage (criado na migration 0007). Sem policies: só o service role acessa. */
+export const BUCKET = () => Deno.env.get("STORAGE_BUCKET") ?? "dataplay";
 export const ALLOWED_MIME = ["video/mp4", "video/quicktime", "video/x-m4v"];

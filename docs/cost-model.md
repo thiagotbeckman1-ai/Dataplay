@@ -47,7 +47,7 @@ preço por crédito = custo por análise ÷ créditos por análise ÷ (1 − % g
 
 Falhas gastam IA e devolvem o crédito, então entram no custo sem entrar na receita. Os créditos já refletem isso: `analysis_costs.credits` define quantos créditos uma análise consome.
 
-**Exemplo ilustrativo** (dólar R$ 5,50 de exemplo; 8 análises e 30 mensagens/mês; 10% de falha+reprocesso; Sonnet 5.5, vídeo em pé): IA ≈ US$ 0,83 ≈ **R$ 4,5 por assinante/mês**. Para 60% de margem, sem gateway, impostos, armazenamento ou infra, o piso seria ≈ R$ 11/mês. Com taxas reais o piso sobe: **preencha taxa do gateway, impostos, armazenamento R2 e infra com seus valores** na aba Custos.
+**Exemplo ilustrativo** (dólar R$ 5,50 de exemplo; 8 análises e 30 mensagens/mês; 10% de falha+reprocesso; Sonnet 5.5, vídeo em pé): IA ≈ US$ 0,83 ≈ **R$ 4,5 por assinante/mês**. Para 60% de margem, sem gateway, impostos, armazenamento ou infra, o piso seria ≈ R$ 11/mês. Com taxas reais o piso sobe: **preencha taxa do gateway, impostos, armazenamento (Supabase Storage) e infra com seus valores** na aba Custos.
 
 ## Onde usar no app
 Aba **Custos** do painel (só administradores): mostra médias **reais** de tokens por análise (últimos 30 dias, de `analysis_usage`) quando houver, ou a estimativa pelos parâmetros; calcula margem, preço mínimo do plano e preço mínimo por crédito. Nada é gravado: é uma calculadora.

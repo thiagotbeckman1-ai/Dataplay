@@ -1,6 +1,5 @@
-// Confirma que o arquivo chegou ao R2, registra retenção e coloca a análise na fila.
-import { HeadObjectCommand } from "npm:@aws-sdk/client-s3@3";
-import { BUCKET, admin, getUserId, json, preflight, r2 } from "../_shared/common.ts";
+// Confirma que o arquivo chegou ao Storage, registra retenção e coloca a análise na fila.
+import { BUCKET, admin, getUserId, json, preflight } from "../_shared/common.ts";
 
 Deno.serve(async (req) => {
   const pre = preflight(req);
@@ -19,8 +18,11 @@ Deno.serve(async (req) => {
 
   const { data: video } = await db.from("videos").select("storage_key, file_size_bytes").eq("id", job.video_id).single();
   try {
-    const head = await r2().send(new HeadObjectCommand({ Bucket: BUCKET(), Key: video!.storage_key }));
-    if (Number(head.ContentLength) > Number(video!.file_size_bytes) * 1.01) throw new Error("size_mismatch");
+    const key: string = video!.storage_key, slash = key.lastIndexOf("/");
+    const { data: found, error } = await db.storage.from(BUCKET()).list(key.slice(0, slash), { search: key.slice(slash + 1), limit: 5 });
+    const obj = found?.find((f) => f.name === key.slice(slash + 1));
+    if (error || !obj) throw new Error("not_found");
+    if (Number((obj.metadata as { size?: number } | null)?.size) > Number(video!.file_size_bytes) * 1.01) throw new Error("size_mismatch");
   } catch {
     return json({ error: "upload_not_found" }, 409);
   }
