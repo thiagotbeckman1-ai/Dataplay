@@ -44,7 +44,7 @@ function Drawer({ onClose }: { onClose: () => void }) {
         {link("/plans", <Ic.Card />, "Planos")}
         {link("/ledger", <Ic.Coins />, "Créditos")}
         {link("/notifications", <Ic.Bell />, "Avisos")}
-        {admin && (<><h3>Administração</h3>{link("/?tab=searchin", <Ic.User />, "SearchIN e custos")}</>)}
+        {admin && (<><h3>Administração</h3>{link("/?tab=searchin", <Ic.User />, "Painel DataPlay")}</>)}
         <div style={{ flex: 1 }} />
         <button onClick={async () => { await supabase.auth.signOut(); onClose(); nav("/login"); }}><Ic.Logout />Sair</button>
       </nav>

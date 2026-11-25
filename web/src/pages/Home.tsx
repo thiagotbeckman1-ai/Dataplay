@@ -41,7 +41,7 @@ export function Dashboard() {
 
 const SearchIn = lazy(() => import("./SearchIn"));
 const Costs = lazy(() => import("./Costs"));
-const TABS = [["me", "Meu painel"], ["searchin", "SearchIN"], ["costs", "Custos"]] as const;
+const TABS = [["me", "Meu painel"], ["searchin", "DataPlay"], ["costs", "Custos"]] as const;
 
 export default function Home() {
   const profile = useProfile(), credits = useCredits(), plan = usePlan(), jobs = useJobs(3);
