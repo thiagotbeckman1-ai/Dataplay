@@ -20,6 +20,7 @@ export async function measureMovement(file: string, rawTracking: unknown, cfg: M
   try {
     const tracking = parseTracking(rawTracking);
     if (!tracking) return { ok: false, reason: "Marcação da quadra ausente ou inválida." };
+    if (!tracking.corners) return { ok: false, reason: "Para o mapa de calor e a distância, marque também os 4 cantos da quadra ao enviar o vídeo." };
     const H = courtHomography(tracking.corners);
     if (!H) return { ok: false, reason: "Marcação da quadra inválida." };
     const det = await detector(cfg);

@@ -1,4 +1,4 @@
-import { COURT_L, COURT_W } from "./court.ts";
+import { COURT_L, COURT_W, type Tracking } from "./court.ts";
 import type { UserPoint } from "./tracker.ts";
 
 export const HEAT_COLS = 16, HEAT_ROWS = 32, HEAT_CELL_M = 0.5;
@@ -65,4 +65,11 @@ export function movementSummary(m: Movement, reference: { x: number; y: number }
   const lado = reference.x < COURT_W / 2 ? "esquerdo" : "direito";
   const prof = reference.y < COURT_L / 2 ? "mais perto da câmera" : "mais longe da câmera";
   return `Jogador marcado pelo usuário (no quadro de referência estava no lado ${lado} da imagem, ${prof}). Movimentação medida por rastreamento (valores calculados por código, cite-os exatamente): rastreado em ${Math.round(m.trackedFraction * 100)}% do vídeo; distância percorrida nos trechos rastreados: ${m.distanceM} m; arrancadas (≥ ${SPRINT_SPEED} m/s): ${m.sprints}; tempo perto da rede ${m.zones.rede}%, meio ${m.zones.meio}%, fundo ${m.zones.fundo}%; lados (visão da câmera) esquerda ${m.zones.esquerda}%, centro ${m.zones.centro}%, direita ${m.zones.direita}%.`;
+}
+
+/** Quando só há o toque no jogador (sem medidas): diz à IA qual dos jogadores analisar. */
+export function playerMarkerText(t: Tracking): string {
+  const h = t.player.x < 0.33 ? "no terço esquerdo" : t.player.x < 0.66 ? "no centro" : "no terço direito";
+  const v = t.player.y < 0.4 ? "ao fundo (longe da câmera)" : t.player.y < 0.7 ? "na parte média da imagem" : "à frente (perto da câmera)";
+  return `Jogador a analisar, marcado pelo usuário: no quadro de ${Math.round(t.frameTime)}s ele estava ${h} da imagem, ${v}. Se não conseguir distinguir qual é, declare isso em "confidence_notes".`;
 }

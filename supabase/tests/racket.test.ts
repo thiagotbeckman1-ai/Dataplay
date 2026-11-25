@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { evaluateRacket, parseIdentification, pickFromCatalog, rateRacket, validateRacketInput, weightClass } from "../functions/_shared/racket.ts";
+import { evaluateRacket, parseIdentification, parseRacketAnalysis, pickFromCatalog, rateRacket, validateRacketInput, weightClass } from "../functions/_shared/racket.ts";
 
 test("nota: iniciante com equilíbrio alto e diamante é penalizado; redonda e baixo é favorecido", () => {
   const ruim = rateRacket("iniciante", { shape: "diamante", balance: "alto" });
@@ -80,4 +80,29 @@ test("parseLookup: valores inválidos viram null e sem nenhum valor útil não h
   assert.equal(r.found && r.specs.balance, "alto");
   assert.equal(r.found && r.specs.weight_grams, null);
   assert.equal(parseLookup({ found: true, shape: "x", balance: "y", weight_grams: 1, source_url: URL_OK }, [URL_OK]).found, false);
+});
+
+test("lesão no braço/punho penaliza equilíbrio alto e peso pesado; sem contexto nada muda", () => {
+  const r = { shape: "gota" as const, balance: "alto" as const, weight_grams: 380 };
+  const base = rateRacket("intermediario", r), com = rateRacket("intermediario", r, { injuries: ["punho"] });
+  assert.ok(com.score! < base.score!);
+  assert.ok(com.reasons.some((x) => /braço\/punho\/ombro/.test(x)));
+  assert.equal(rateRacket("intermediario", r, { injuries: ["joelho"] }).score, base.score);
+});
+test("sem formato nem equilíbrio a nota não é inventada", () => {
+  const r = rateRacket("iniciante", { shape: null, balance: null });
+  assert.equal(r.score, null);
+});
+test("parseRacketAnalysis: preço e especificações só valem com fonte https realmente recuperada", () => {
+  const url = "https://loja.exemplo.com.br/raquete";
+  const raw = { identification: { brand: "Marca", model: "Modelo X", shape: "gota", confidence: "alta", evidence: "logo" },
+    specs: { found: true, shape: "diamante", balance: "alto", weight_grams: 345, source_url: url, source_name: "Loja" },
+    price: { found: true, min_brl: 899, max_brl: 1099, source_url: url, source_name: "Loja" } };
+  const ok = parseRacketAnalysis(raw, [url]);
+  assert.equal(ok.balance, "alto"); assert.equal(ok.shape, "diamante"); assert.equal(ok.shape_from, "fonte");
+  assert.deepEqual([ok.price!.min_brl, ok.price!.max_brl], [899, 1099]);
+  const sem = parseRacketAnalysis(raw, ["https://outra.com"]);
+  assert.equal(sem.balance, null); assert.equal(sem.price, null); assert.equal(sem.shape, "gota"); assert.equal(sem.shape_from, "foto");
+  assert.equal(parseRacketAnalysis({ ...raw, price: { ...raw.price, min_brl: 5, max_brl: 6 } }, [url]).price, null);
+  assert.equal(parseRacketAnalysis({ ...raw, specs: { ...raw.specs, source_url: "http://x.com" } }, ["http://x.com"]).balance, null);
 });

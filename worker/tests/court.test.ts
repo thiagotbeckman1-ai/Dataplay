@@ -21,6 +21,11 @@ test("calibração válida passa e campos extras são descartados", () => {
   const t = parseTracking({ ...good, extra: "x" });
   assert.ok(t); assert.equal((t as unknown as Record<string, unknown>).extra, undefined);
 });
+test("só o toque no jogador é uma marcação válida (cantos opcionais)", () => {
+  const t = parseTracking({ v: 1, frameTime: 3, player: { x: 0.4, y: 0.5 } });
+  assert.ok(t); assert.equal(t.corners, null);
+  assert.equal(parseTracking({ v: 1, frameTime: 3 }), null);
+});
 test("calibração inválida é recusada", () => {
   assert.equal(parseTracking(null), null);
   assert.equal(parseTracking({ ...good, v: 2 }), null);

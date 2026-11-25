@@ -13,11 +13,12 @@ export const ERROR_TEXT: Record<string, string> = {
   unsupported_image: "Formato de imagem não aceito. Use JPG, PNG ou WebP.",
   image_too_large: "A imagem é maior que 8 MB.",
   invalid_racket: "Confira os campos: marca, modelo, formato, equilíbrio e peso (200 a 500 g, opcional).",
-  identification_failed: "Não foi possível identificar pela foto. Preencha os dados manualmente.",
+  identification_failed: "Não foi possível analisar a raquete agora. Tente de novo em instantes.",
   plan_unavailable: "Este plano ainda não está disponível para compra.",
   already_subscribed: "Você já tem uma assinatura ativa deste plano.",
   already_active: "Você já tem este acesso ativo.",
   no_customer: "Você ainda não tem pagamentos para gerenciar.",
+  not_identified: "Não consegui identificar a raquete. Tire outra foto mostrando bem a marca e o modelo, ou informe-os em \"Não é essa raquete?\".",
   invalid_tracking: "A marcação da quadra não é válida. Refaça a marcação ou envie sem ela.",
   internal: "Algo deu errado do nosso lado. Tente de novo em instantes.",
 };

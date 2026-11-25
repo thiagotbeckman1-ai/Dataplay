@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { callFunction, ERROR_TEXT, uploadFile, videoDuration } from "../lib/api";
@@ -16,6 +16,9 @@ export default function NewAnalysis() {
   const [progress, setProgress] = useState<number | null>(null), [busy, setBusy] = useState(false);
   const [error, setError] = useState(""), [note, setNote] = useState("");
   const videoRef = useRef<HTMLVideoElement>(null), [tracking, setTracking] = useState<Tracking | null>(null);
+  // Trava curta após cada marcação: evita que o toque "escorregue" para o botão de enviar.
+  const [armed, setArmed] = useState(true);
+  useEffect(() => { setArmed(false); const t = setTimeout(() => setArmed(true), 1200); return () => clearTimeout(t); }, [tracking]);
   const abort = useRef<(() => void) | null>(null), cancelled = useRef(false);
 
   const limitMb = plan.data?.max_video_mb, limitSec = plan.data?.max_video_seconds;
@@ -76,10 +79,9 @@ export default function NewAnalysis() {
             <label>Nome da análise<input value={title} maxLength={60} disabled={busy} onChange={(e) => setTitle(e.target.value)} /></label>
           </section>
           <section className="card">
-            <h2>2. Mapa de calor (opcional)</h2>
-            <span className="mu">Marque os 4 cantos da quadra e toque em você. Assim medimos por onde você andou, a distância percorrida e o tempo na rede e no fundo. Funciona melhor com a câmera parada e a quadra inteira visível. Só coordenadas são enviadas.</span>
+            <h2>2. Marque você (opcional)</h2>
+            <span className="mu">Com 4 jogadores em quadra, um toque em você mostra à IA qual jogador analisar. Se quiser, adicione o mapa de calor (4 toques nos cantos da quadra) para medir por onde você andou e a distância percorrida; funciona melhor com a câmera parada. Só coordenadas são enviadas.</span>
             <CourtPicker videoRef={videoRef} onChange={setTracking} disabled={busy} />
-            {tracking && <span className="ok">Marcação pronta: o relatório terá o mapa de calor.</span>}
           </section>
           <section className="card">
             <h2>3. Confirme</h2>
@@ -90,7 +92,7 @@ export default function NewAnalysis() {
               <div><div className="bar" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${progress * 100}%` }} /></div><span className="mu">Enviando… {Math.round(progress * 100)}%</span></div>
             )}
             {busy ? <button className="btn ghost" onClick={() => { cancelled.current = true; abort.current?.(); }}>Cancelar envio</button>
-              : <button className="btn" onClick={run} disabled={!enough || !cost.data}>Enviar para análise</button>}
+              : <button className="btn" onClick={run} disabled={!enough || !cost.data || !armed}>Enviar para análise</button>}
           </section>
         </>
       )}

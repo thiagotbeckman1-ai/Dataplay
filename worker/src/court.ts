@@ -4,8 +4,8 @@ export const COURT_W = 8;   // largura (m) — quadra oficial de beach tennis 16
 export const COURT_L = 16;  // comprimento (m); a rede fica em y = 8
 
 export type Pt = { x: number; y: number };
-/** corners: canto esquerdo PERTO, direito PERTO, direito LONGE, esquerdo LONGE (como aparecem no vídeo). */
-export type Tracking = { v: 1; frameTime: number; corners: [Pt, Pt, Pt, Pt]; player: Pt };
+/** player: toque no jogador. corners (opcional, só para mapa de calor/distância): esquerdo PERTO, direito PERTO, direito LONGE, esquerdo LONGE. */
+export type Tracking = { v: 1; frameTime: number; corners: [Pt, Pt, Pt, Pt] | null; player: Pt };
 export type Mat3 = number[]; // 9 números, linha a linha
 
 const inUnit = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 1;
@@ -36,10 +36,13 @@ export function parseTracking(raw: unknown): Tracking | null {
   const r = raw as Record<string, unknown>;
   if (r.v !== 1) return null;
   if (typeof r.frameTime !== "number" || !Number.isFinite(r.frameTime) || r.frameTime < 0 || r.frameTime > 86_400) return null;
-  if (!Array.isArray(r.corners) || r.corners.length !== 4 || !r.corners.every(isPt) || !isPt(r.player)) return null;
+  if (!isPt(r.player)) return null;
+  const player = { x: (r.player as Pt).x, y: (r.player as Pt).y };
+  if (r.corners == null) return { v: 1, frameTime: r.frameTime, corners: null, player };
+  if (!Array.isArray(r.corners) || r.corners.length !== 4 || !r.corners.every(isPt)) return null;
   const corners = (r.corners as Pt[]).map((p) => ({ x: p.x, y: p.y })) as [Pt, Pt, Pt, Pt];
   if (polygonArea(corners) < 0.03 || !isConvex(corners)) return null;
-  return { v: 1, frameTime: r.frameTime, corners, player: { x: (r.player as Pt).x, y: (r.player as Pt).y } };
+  return { v: 1, frameTime: r.frameTime, corners, player };
 }
 
 /** Homografia 3x3 (h33 = 1) que leva src[i] -> dst[i] (4 pares). Null se degenerada. */

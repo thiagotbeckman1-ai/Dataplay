@@ -13,6 +13,8 @@ import { AnalysisSchema } from "./schema";
 import type { Storage } from "./storage";
 import { athleteSummary } from "./athlete";
 import { measureMovement, type MeasureResult } from "./measure.ts";
+import { parseTracking } from "./court.ts";
+import { playerMarkerText } from "./movement.ts";
 import { log } from "./log";
 
 export async function runPipeline(job: Job, d: { db: SupabaseClient; store: Storage; analyzer: Analyzer; cfg: Config }) {
@@ -34,14 +36,16 @@ export async function runPipeline(job: Job, d: { db: SupabaseClient; store: Stor
 
     // Mapa de calor e distância (opcional: só se o usuário marcou a quadra e o jogador). Falha aqui nunca derruba a análise.
     let move: MeasureResult | null = null;
-    if (job.tracking) {
+    const parsedTracking = job.tracking ? parseTracking(job.tracking) : null;
+    const marker = parsedTracking ? playerMarkerText(parsedTracking) : null;
+    if (parsedTracking) {
       move = await measureMovement(file, job.tracking, cfg.tracking, (fr) => { void setProgress(db, job.id, 45 + Math.round(fr * 30)).catch(() => undefined); }, duration);
       await setProgress(db, job.id, 78);
       log("movement_measured", { jobId: job.id, ok: move.ok });
     }
 
     const { data: profile } = await db.from("profiles").select("skill_level, dominant_hand, play_position, play_style, play_frequency, competition_level, injuries, injury_status, injury_notes, health_consent_at").eq("id", job.user_id).maybeSingle();
-    const raw = await analyzer.analyze(frames, { skillLevel: profile?.skill_level ?? null, dominantHand: profile?.dominant_hand ?? null, durationSeconds: duration, athlete: athleteSummary(profile), movement: move?.ok ? move.summary : null });
+    const raw = await analyzer.analyze(frames, { skillLevel: profile?.skill_level ?? null, dominantHand: profile?.dominant_hand ?? null, durationSeconds: duration, athlete: athleteSummary(profile), movement: move?.ok ? move.summary : marker });
     await setProgress(db, job.id, 85);
 
     const parsed = AnalysisSchema.safeParse(raw.json);
