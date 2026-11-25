@@ -18,6 +18,7 @@ export const ERROR_TEXT: Record<string, string> = {
   already_subscribed: "Você já tem uma assinatura ativa deste plano.",
   already_active: "Você já tem este acesso ativo.",
   no_customer: "Você ainda não tem pagamentos para gerenciar.",
+  invalid_tracking: "A marcação da quadra não é válida. Refaça a marcação ou envie sem ela.",
   internal: "Algo deu errado do nosso lado. Tente de novo em instantes.",
 };
 

@@ -12,6 +12,7 @@ import { setProgress, type Job } from "./queue";
 import { AnalysisSchema } from "./schema";
 import type { Storage } from "./storage";
 import { athleteSummary } from "./athlete";
+import { measureMovement, type MeasureResult } from "./measure.ts";
 import { log } from "./log";
 
 export async function runPipeline(job: Job, d: { db: SupabaseClient; store: Storage; analyzer: Analyzer; cfg: Config }) {
@@ -31,8 +32,16 @@ export async function runPipeline(job: Job, d: { db: SupabaseClient; store: Stor
     const frames = await extractFrames(file, dir, duration, cfg.maxFrames, cfg.frameWidth);
     await setProgress(db, job.id, 45);
 
+    // Mapa de calor e distância (opcional: só se o usuário marcou a quadra e o jogador). Falha aqui nunca derruba a análise.
+    let move: MeasureResult | null = null;
+    if (job.tracking) {
+      move = await measureMovement(file, job.tracking, cfg.tracking, (fr) => { void setProgress(db, job.id, 45 + Math.round(fr * 30)).catch(() => undefined); }, duration);
+      await setProgress(db, job.id, 78);
+      log("movement_measured", { jobId: job.id, ok: move.ok });
+    }
+
     const { data: profile } = await db.from("profiles").select("skill_level, dominant_hand, play_position, play_style, play_frequency, competition_level, injuries, injury_status, injury_notes, health_consent_at").eq("id", job.user_id).maybeSingle();
-    const raw = await analyzer.analyze(frames, { skillLevel: profile?.skill_level ?? null, dominantHand: profile?.dominant_hand ?? null, durationSeconds: duration, athlete: athleteSummary(profile) });
+    const raw = await analyzer.analyze(frames, { skillLevel: profile?.skill_level ?? null, dominantHand: profile?.dominant_hand ?? null, durationSeconds: duration, athlete: athleteSummary(profile), movement: move?.ok ? move.summary : null });
     await setProgress(db, job.id, 85);
 
     const parsed = AnalysisSchema.safeParse(raw.json);
@@ -47,10 +56,12 @@ export async function runPipeline(job: Job, d: { db: SupabaseClient; store: Stor
       technical_findings: withTimestamps(r.technical_findings, f),
       tactical_findings: withTimestamps(r.tactical_findings, f),
       exercises: r.exercises,
-      metrics: buildMetrics({ durationSeconds: duration, framesAnalyzed: frames.length }),
+      metrics: buildMetrics({ durationSeconds: duration, framesAnalyzed: frames.length, movement: move?.ok ? move.movement : null, movementReason: move && !move.ok ? move.reason : undefined }),
       confidence_notes: [
         `Análise feita a partir de ${frames.length} quadros amostrados do vídeo, não do vídeo contínuo.`,
-        "Velocidade, contagem de golpes e movimentação contínua não foram medidas.",
+        move?.ok
+          ? `Movimentação medida por rastreamento a ${move.fps} quadros/s nos primeiros ${move.analyzedSeconds}s do vídeo, pela posição dos pés. A precisão depende de câmera parada e da marcação correta dos cantos da quadra; jogadas com oclusão podem ficar de fora. Velocidade do saque e contagem de golpes não foram medidas.`
+          : "Velocidade, contagem de golpes e movimentação contínua não foram medidas.",
         ...r.confidence_notes,
       ],
       model_version: raw.model,

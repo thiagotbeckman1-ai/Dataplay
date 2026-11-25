@@ -1,6 +1,7 @@
 import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
+import HeatMap, { type HeatData } from "../components/HeatMap";
 import { STATUS_LABEL } from "../lib/status";
 
 const ACTIVE = ["awaiting_upload", "queued", "processing"];
@@ -21,7 +22,7 @@ function Section({ title, items }: { title: string; items: unknown }) {
   return <section className="card"><h2>{title}</h2><ul>{arr.map((x, i) => <li key={i}>{line(x)}</li>)}</ul></section>;
 }
 
-type Metric = { label?: string; status: "calculated" | "unavailable"; value?: string | number; confidence?: number; reason?: string };
+type Metric = { data?: unknown; label?: string; status: "calculated" | "unavailable"; value?: string | number; confidence?: number; reason?: string };
 
 export default function AnalysisDetail() {
   const { id } = useParams();
@@ -38,7 +39,9 @@ export default function AnalysisDetail() {
   if (job.isLoading) return <span className="mu">Carregando…</span>;
   if (job.isError || !job.data) return <div className="card">Não encontramos esta análise.</div>;
   const j = job.data, rs = result.data;
-  const metrics = Object.entries((rs?.metrics ?? {}) as Record<string, Metric>);
+  const all = (rs?.metrics ?? {}) as Record<string, Metric>;
+  const heat = all.court_heatmap?.status === "calculated" ? (all.court_heatmap.data as HeatData | undefined) : undefined;
+  const metrics = Object.entries(all).filter(([k]) => !(k === "court_heatmap" && heat));
 
   return (
     <>
@@ -58,6 +61,12 @@ export default function AnalysisDetail() {
           <Section title="Técnica" items={rs.technical_findings} />
           <Section title="Decisões táticas" items={rs.tactical_findings} />
           <Section title="Exercícios recomendados" items={rs.exercises} />
+          {heat && heat.seconds?.length > 0 && (
+            <section className="card"><h2>Mapa de calor</h2>
+              <HeatMap data={heat} />
+              <span className="mu">{all.court_heatmap.value}. Quanto mais forte a cor, mais tempo você ficou ali. Posições estimadas pelos pés, a partir da marcação da quadra.</span>
+            </section>
+          )}
           {metrics.length > 0 && (
             <section className="card"><h2>Métricas</h2>
               {metrics.map(([k, m]) => m.status === "calculated"

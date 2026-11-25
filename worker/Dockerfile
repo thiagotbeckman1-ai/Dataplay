@@ -5,4 +5,5 @@ COPY package*.json ./
 RUN npm install --omit=dev
 COPY tsconfig.json ./
 COPY src ./src
+# Modelo de pessoas (opcional): copie para /models/person.onnx e defina PERSON_MODEL_PATH=/models/person.onnx
 CMD ["npx", "tsx", "src/index.ts"]

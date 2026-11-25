@@ -99,3 +99,12 @@ Depois da foto (ou digitando marca e modelo), o botão **Buscar especificações
 - Upload assinado do Supabase vale por tempo fixo (cerca de 2 horas) e usa corpo multipart; o web e o app nativo já enviam assim.
 - **Não verificado:** upload multipart pelo app nativo (Expo `createUploadTask`) e o upload assinado em geral precisam de teste real. Custo e limites do Storage devem ser conferidos no plano contratado (campo "Armazenamento" da aba Custos).
 - Se um dia o volume de vídeo pesar, dá para voltar a um bucket S3 compatível trocando só `worker/src/storage.ts` e as 4 Edge Functions de upload.
+
+## Mapa de calor e distância percorrida (`court.ts`, `tracker.ts`, `movement.ts`, `detector.ts`)
+- **No app:** ao enviar o vídeo, o usuário marca os 4 cantos da quadra e toca em si num quadro (opcional). Só coordenadas vão para o servidor (`analysis_jobs.tracking`, validado em `create-analysis`).
+- **No worker:** o vídeo é lido a `TRACK_FPS` quadros/s (ffmpeg, RGB cru), um modelo ONNX local detecta pessoas, uma homografia converte a posição dos pés em metros na quadra 16 x 8 m, e o rastreador (continuidade de posição + cor da roupa) segue o jogador marcado em todo o vídeo. Saem: mapa de calor (grade de 0,5 m), distância, arrancadas e tempo por zona. Esses números entram no prompt como texto calculado por código.
+- **Falha segura:** qualquer erro no rastreamento vira "indisponível" com o motivo; a análise e o crédito não são afetados. Rastreado em menos de 40% do vídeo também vira indisponível.
+- **Testado aqui:** geometria, rastreador (inclusive cruzamento de jogadores), métricas e parser do detector, com dados sintéticos. **NÃO testado:** modelo ONNX real, `onnxruntime-node` e ffmpeg em vídeo de jogo real. Faça um teste com um vídeo seu antes de divulgar.
+- **Modelo:** informe `PERSON_MODEL_PATH` com um ONNX de detecção de pessoas no formato YOLOv8. Atenção à licença do modelo escolhido (o YOLOv8 da Ultralytics é AGPL).
+- **Limites:** câmera precisa ficar parada; posição é estimada pelos pés (corte na imagem erra); jogadores muito pequenos ou ocultos não são rastreados. Velocidade do saque ainda não está implementada.
+- **Cópias compartilhadas:** `court.ts` e `athlete.ts` existem em worker, função do Supabase e app; edite em `worker/src` e rode `scripts/sync-shared.sh` (um teste falha se divergirem).

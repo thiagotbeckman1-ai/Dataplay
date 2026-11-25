@@ -1,4 +1,5 @@
 // Valida plano/limites, reserva crédito de forma atômica e devolve uma URL de upload temporária (Supabase Storage).
+import { parseTracking } from "../_shared/court.ts";
 import { ALLOWED_MIME, BUCKET, admin, getUserId, json, preflight } from "../_shared/common.ts";
 
 Deno.serve(async (req) => {
@@ -14,6 +15,9 @@ Deno.serve(async (req) => {
     return json({ error: "invalid_body" }, 400);
   }
   if (!ALLOWED_MIME.includes(mimeType)) return json({ error: "unsupported_format" }, 422);
+  // Marcação da quadra/jogador é opcional; se vier, precisa ser válida (nunca confiamos no cliente).
+  const tracking = b.tracking == null ? null : parseTracking(b.tracking);
+  if (b.tracking != null && !tracking) return json({ error: "invalid_tracking" }, 422);
 
   const db = admin();
   // Plano ativo (Pro/Day Use válidos agora) ou gratuito; expiração avaliada no servidor.
@@ -41,6 +45,10 @@ Deno.serve(async (req) => {
     return json({ error: "internal" }, 500);
   }
   const row = data[0];
+  if (tracking && !row.duplicated) {
+    const { error: te } = await db.from("analysis_jobs").update({ tracking }).eq("id", row.job_id).eq("user_id", userId);
+    if (te) console.error("save_tracking", te.code); // opcional: a análise segue sem mapa de calor
+  }
 
   const { data: video } = await db.from("videos").select("storage_key").eq("id", row.video_id).single();
   const signed = await db.storage.from(BUCKET()).createSignedUploadUrl(video!.storage_key);

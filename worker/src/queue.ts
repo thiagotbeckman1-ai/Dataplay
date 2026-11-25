@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Config } from "./config";
 import { PipelineError } from "./errors";
 
-export type Job = { id: string; user_id: string; video_id: string | null; attempts: number };
+export type Job = { id: string; user_id: string; video_id: string | null; attempts: number; tracking?: unknown };
 
 export async function claimJob(db: SupabaseClient, cfg: Config): Promise<Job | null> {
   const { data, error } = await db.rpc("claim_analysis_job", { p_worker: cfg.workerId, p_stale_seconds: cfg.staleSeconds, p_max_attempts: cfg.maxAttempts });

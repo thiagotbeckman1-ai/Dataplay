@@ -2,6 +2,8 @@ import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { callFunction, ERROR_TEXT, uploadFile, videoDuration } from "../lib/api";
+import CourtPicker from "../components/CourtPicker";
+import type { Tracking } from "../lib/court";
 import { useAnalysisCost, useCredits, usePlan } from "../lib/queries";
 
 const MIME = ["video/mp4", "video/quicktime", "video/x-m4v"];
@@ -13,6 +15,7 @@ export default function NewAnalysis() {
   const [seconds, setSeconds] = useState<number | null>(null), [title, setTitle] = useState("");
   const [progress, setProgress] = useState<number | null>(null), [busy, setBusy] = useState(false);
   const [error, setError] = useState(""), [note, setNote] = useState("");
+  const videoRef = useRef<HTMLVideoElement>(null), [tracking, setTracking] = useState<Tracking | null>(null);
   const abort = useRef<(() => void) | null>(null), cancelled = useRef(false);
 
   const limitMb = plan.data?.max_video_mb, limitSec = plan.data?.max_video_seconds;
@@ -26,7 +29,7 @@ export default function NewAnalysis() {
     const d = await videoDuration(f);
     if (limitSec && d && d > limitSec) return setError(`Vídeo longo demais. O limite do seu plano é ${Math.round(limitSec / 60)} min.`);
     if (url) URL.revokeObjectURL(url);
-    setFile(f); setSeconds(d); setUrl(URL.createObjectURL(f));
+    setFile(f); setTracking(null); setSeconds(d); setUrl(URL.createObjectURL(f));
     if (!title) setTitle(f.name.replace(/\.[^.]+$/, "").slice(0, 60));
   };
 
@@ -39,7 +42,7 @@ export default function NewAnalysis() {
     try {
       const created = await callFunction<{ jobId: string; uploadUrl: string }>("create-analysis", {
         idempotencyKey: crypto.randomUUID(), title: title.trim(), analysisType: "full", filename: file.name,
-        mimeType: file.type, sizeBytes: file.size, durationSeconds: seconds,
+        mimeType: file.type, sizeBytes: file.size, durationSeconds: seconds, ...(tracking ? { tracking } : {}),
       });
       jobId = created.jobId;
       const up = uploadFile(created.uploadUrl, file, setProgress);
@@ -69,11 +72,17 @@ export default function NewAnalysis() {
       {file && url && (
         <>
           <section className="card">
-            <video src={url} controls preload="metadata" />
+            <video ref={videoRef} src={url} controls playsInline preload="metadata" />
             <label>Nome da análise<input value={title} maxLength={60} disabled={busy} onChange={(e) => setTitle(e.target.value)} /></label>
           </section>
           <section className="card">
-            <h2>2. Confirme</h2>
+            <h2>2. Mapa de calor (opcional)</h2>
+            <span className="mu">Marque os 4 cantos da quadra e toque em você. Assim medimos por onde você andou, a distância percorrida e o tempo na rede e no fundo. Funciona melhor com a câmera parada e a quadra inteira visível. Só coordenadas são enviadas.</span>
+            <CourtPicker videoRef={videoRef} onChange={setTracking} disabled={busy} />
+            {tracking && <span className="ok">Marcação pronta: o relatório terá o mapa de calor.</span>}
+          </section>
+          <section className="card">
+            <h2>3. Confirme</h2>
             <span>Custo: {cost.data ?? "–"} crédito(s) · Saldo: {credits.data?.available_credits ?? "–"}</span>
             {!enough && <span className="er">Saldo insuficiente para esta análise.</span>}
             {note && <span className="mu">{note}</span>}
