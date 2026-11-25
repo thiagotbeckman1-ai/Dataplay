@@ -6,7 +6,7 @@ export type Job = { id: string; user_id: string; video_id: string | null; attemp
 
 export async function claimJob(db: SupabaseClient, cfg: Config): Promise<Job | null> {
   const { data, error } = await db.rpc("claim_analysis_job", { p_worker: cfg.workerId, p_stale_seconds: cfg.staleSeconds, p_max_attempts: cfg.maxAttempts });
-  if (error) throw new Error(`claim falhou: ${error.code}`);
+  if (error) throw new Error(`claim falhou: ${error.code ?? "sem código"} ${String(error.message ?? "").slice(0, 120)}`);
   return (data as Job[] | null)?.[0] ?? null;
 }
 
