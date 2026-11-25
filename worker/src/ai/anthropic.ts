@@ -30,6 +30,7 @@ export function anthropicAnalyzer(cfg: Config): Analyzer {
       if (!res.ok) throw httpError(res.status, "ai");
       const body: any = await res.json();
       const text = (body.content ?? []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("\n");
+      if (body.stop_reason === "max_tokens") console.error("ia_truncada", { outputTokens: body.usage?.output_tokens, limite: cfg.ai.maxOutputTokens });
       return { json: extractJson(text), model: body.model ?? cfg.ai.model, inputTokens: body.usage?.input_tokens, outputTokens: body.usage?.output_tokens };
     },
   };

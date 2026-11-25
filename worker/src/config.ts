@@ -13,7 +13,7 @@ export function loadConfig(env = process.env) {
   return {
     supabaseUrl: env.SUPABASE_URL!, serviceKey: env.SUPABASE_SERVICE_ROLE_KEY!,
     storageBucket: env.STORAGE_BUCKET ?? "dataplay",
-    ai: { provider: env.AI_PROVIDER!, apiKey: env.AI_API_KEY!, model: env.AI_MODEL!, maxOutputTokens: num("AI_MAX_OUTPUT_TOKENS", 2500), timeoutMs: num("AI_TIMEOUT_MS", 120_000) },
+    ai: { provider: env.AI_PROVIDER!, apiKey: env.AI_API_KEY!, model: env.AI_MODEL!, maxOutputTokens: num("AI_MAX_OUTPUT_TOKENS", 6000), timeoutMs: num("AI_TIMEOUT_MS", 120_000) },
     workerId: env.WORKER_ID ?? `worker-${process.pid}`,
     maxFrames: num("MAX_FRAMES", 12), frameWidth: num("FRAME_WIDTH", 768),
     maxVideoBytes: num("MAX_VIDEO_BYTES", 600 * 1024 * 1024),
