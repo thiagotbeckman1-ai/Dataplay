@@ -65,7 +65,7 @@ function Shell() {
     <div className="app">
       <header className="top">
         <button className="icon-btn" aria-label="Abrir menu" aria-expanded={open} onClick={() => setOpen(true)}><Ic.Menu /></button>
-        <strong className="brand">DataPlay</strong>
+        <strong className="brand" style={{ display: "flex", alignItems: "center", gap: 8 }}><img src="/icons/logo-ball.png" alt="" width={28} height={28} />DataPlay</strong>
         <NavLink to="/notifications" className="icon-btn plain" aria-label={n ? `Avisos, ${n} não lidos` : "Avisos"}>
           <Ic.Bell />{n > 0 && <span className="badge">{n > 9 ? "9+" : n}</span>}
         </NavLink>

@@ -28,7 +28,7 @@ export default function Login() {
 
   return (
     <form className="narrow" onSubmit={handleSubmit(submit)} noValidate>
-      <div><strong className="brand" style={{ fontSize: 34 }}>DataPlay</strong><p className="mu">Seu treinador de beach tennis, a partir dos seus vídeos.</p></div>
+      <div><img src="/icons/logo-ball.png" alt="" width={64} height={64} style={{ display: "block", marginBottom: 8 }} /><strong className="brand" style={{ fontSize: 34 }}>DataPlay</strong><p className="mu">Seu treinador de beach tennis, a partir dos seus vídeos.</p></div>
       <h1>Entrar</h1>
       <label>E-mail<input type="email" autoComplete="email" {...register("email")} />{errors.email && <span className="er">{errors.email.message}</span>}</label>
       <label>Senha<input type="password" autoComplete="current-password" {...register("password")} />{errors.password && <span className="er">{errors.password.message}</span>}</label>

@@ -10,10 +10,27 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      ["expo-image-picker", { "photosPermission": "O DataPlay acessa seus vídeos apenas para enviar o que você escolher para análise." }]
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O DataPlay acessa seus vídeos apenas para enviar o que você escolher para análise."
+        }
+      ]
     ],
-    "ios": { "bundleIdentifier": "com.dataplay.app", "supportsTablet": false },
-    "android": { "package": "com.dataplay.app" },
-    "experiments": { "typedRoutes": true }
+    "ios": {
+      "bundleIdentifier": "com.dataplay.app",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "com.dataplay.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#1a0b1f"
+      }
+    },
+    "experiments": {
+      "typedRoutes": true
+    },
+    "icon": "./assets/icon.png"
   }
 }
