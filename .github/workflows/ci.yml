@@ -24,6 +24,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm install
+      - name: Tipos (não bloqueia o deploy; corrigir os erros listados)
+        run: npm run typecheck
+        continue-on-error: true
       - run: npm run build
         env:
           VITE_SUPABASE_URL: https://exemplo.supabase.co
