@@ -3,6 +3,7 @@ import { callFunction, ERROR_TEXT } from "../lib/api";
 import { supabase } from "../lib/supabase";
 import { useLatestSuggestions } from "../lib/queries";
 import { Dashboard } from "./Home";
+import { TopicPie } from "../components/TopicPie";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
@@ -45,6 +46,7 @@ export default function Coach() {
     <>
       <h1>Treinador virtual</h1>
       <Dashboard />
+      <TopicPie refresh={msgs.length} />
       {(sug.data?.exercises.length || sug.data?.improvements.length) ? (
         <section className="card">
           <h2>Sugestões a partir dos seus vídeos</h2>
