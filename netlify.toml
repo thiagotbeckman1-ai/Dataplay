@@ -5,6 +5,10 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # Valores públicos por desenho (URL e chave anon já vão no JavaScript do navegador; o acesso é protegido por RLS).
+  # Nunca coloque aqui a chave service_role.
+  VITE_SUPABASE_URL = "https://kskvjuyiqgofeanlmnsn.supabase.co"
+  VITE_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtza3ZqdXlpcWdvZmVhbmxtbnNuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1NjQ5MDgsImV4cCI6MjExMTE0MDkwOH0.ew0q25pDVdvvjqezqp4mthywaP26YdrHRDuem7Y2r8I"
 
 # App de página única: qualquer rota abre o index.html
 [[redirects]]

@@ -156,7 +156,7 @@ begin
   perform _require_admin();
   return query
   select coalesce(s.plan_code,'free'), count(*) from profiles p
-  left join lateral (select plan_code from subscriptions where user_id = p.id and status='active' and (expires_at is null or expires_at > now()) order by created_at desc limit 1) s on true
+  left join lateral (select sb.plan_code from subscriptions sb where sb.user_id = p.id and sb.status='active' and (sb.expires_at is null or sb.expires_at > now()) order by sb.created_at desc limit 1) s on true
   group by 1 order by 2 desc;
 end $$;
 
@@ -168,7 +168,7 @@ begin
   perform _require_admin();
   return query
   select p.id, _mask_email(u.email), p.display_name, p.created_at,
-         coalesce((select plan_code from subscriptions s where s.user_id = p.id and s.status='active' and (s.expires_at is null or s.expires_at > now()) order by s.created_at desc limit 1),'free'),
+         coalesce((select s.plan_code from subscriptions s where s.user_id = p.id and s.status='active' and (s.expires_at is null or s.expires_at > now()) order by s.created_at desc limit 1),'free'),
          (select count(*) from analysis_jobs a where a.user_id = p.id),
          (select count(*) from analysis_jobs a where a.user_id = p.id and a.status='completed'),
          (select coalesce(sum(a.reserved_credits),0)::bigint from analysis_jobs a where a.user_id = p.id and a.credit_state = 'consumed'),
@@ -185,8 +185,8 @@ language plpgsql stable security definer set search_path = public as $$
 begin
   perform _require_admin();
   return query
-  select created_at::date, count(*), coalesce(sum(u.frames),0), coalesce(sum(u.input_tokens),0), coalesce(sum(u.output_tokens),0)
-  from analysis_usage u where created_at >= now() - make_interval(days => least(greatest(p_days,1),365)) group by 1 order by 1;
+  select u.created_at::date, count(*), coalesce(sum(u.frames),0)::bigint, coalesce(sum(u.input_tokens),0)::bigint, coalesce(sum(u.output_tokens),0)::bigint
+  from analysis_usage u where u.created_at >= now() - make_interval(days => least(greatest(p_days,1),365)) group by 1 order by 1;
 end $$;
 
 do $$ declare f text; begin
