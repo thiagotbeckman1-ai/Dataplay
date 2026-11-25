@@ -1,10 +1,13 @@
 /* DataPlay service worker: casca offline + notificações push. Não guarda dados de API nem vídeos. */
-const VERSION = "dataplay-v1";
+const VERSION = "dataplay-v2"; // mude ao publicar uma versão nova: o app mostra o aviso de atualização
 const SHELL = ["/", "/manifest.webmanifest", "/icons/icon-192.png"];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)));
+  // não assume sozinho: espera o usuário tocar em "Atualizar" (mensagem SKIP_WAITING)
 });
+
+self.addEventListener("message", (e) => { if (e.data && e.data.type === "SKIP_WAITING") self.skipWaiting(); });
 
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()));

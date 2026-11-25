@@ -15,6 +15,7 @@ import Ledger from "./pages/Ledger";
 import Coach from "./pages/Coach";
 import Racket from "./pages/Racket";
 import Plans from "./pages/Plans";
+import { UpdateBanner } from "./components/UpdateBanner";
 import Notifications from "./pages/Notifications";
 
 const TABS: { to: string; label: string; icon: ReactNode; end?: boolean; go?: boolean }[] = [
@@ -92,6 +93,8 @@ function Public({ children }: { children: JSX.Element }) {
 
 export default function App() {
   return (
+    <>
+    <UpdateBanner />
     <Routes>
       <Route path="/login" element={<Public><Login /></Public>} />
       <Route path="/signup" element={<Public><Signup /></Public>} />
@@ -109,5 +112,6 @@ export default function App() {
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   );
 }

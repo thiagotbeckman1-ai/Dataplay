@@ -4,7 +4,19 @@ const VAPID = import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined;
 
 export function registerServiceWorker() {
   if (!("serviceWorker" in navigator) || import.meta.env.DEV) return;
-  window.addEventListener("load", () => { navigator.serviceWorker.register("/sw.js").catch(() => {}); });
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").then((reg) => {
+      const announce = (w: ServiceWorker | null) => { if (w && navigator.serviceWorker.controller) window.dispatchEvent(new CustomEvent("dataplay:update", { detail: w })); };
+      announce(reg.waiting);
+      reg.addEventListener("updatefound", () => {
+        const w = reg.installing;
+        w?.addEventListener("statechange", () => { if (w.state === "installed") announce(w); });
+      });
+      setInterval(() => reg.update().catch(() => {}), 30 * 60 * 1000); // procura versão nova a cada 30 min
+    }).catch(() => {});
+  });
+  let reloading = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloading) { reloading = true; location.reload(); } });
 }
 
 export type PushState = "unsupported" | "needs-install" | "not-configured" | "denied" | "off" | "on";
