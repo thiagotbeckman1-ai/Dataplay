@@ -18,6 +18,7 @@ export const ERROR_TEXT: Record<string, string> = {
   already_subscribed: "Você já tem uma assinatura ativa deste plano.",
   already_active: "Você já tem este acesso ativo.",
   no_customer: "Você ainda não tem pagamentos para gerenciar.",
+  not_beach_tennis: "Esta parece ser uma raquete de outro esporte (por exemplo, tênis de quadra). Fotografe uma raquete de beach tennis.",
   not_identified: "Não consegui identificar a raquete. Tire outra foto mostrando bem a marca e o modelo, ou informe-os em \"Não é essa raquete?\".",
   invalid_tracking: "A marcação da quadra não é válida. Refaça a marcação ou envie sem ela.",
   internal: "Algo deu errado do nosso lado. Tente de novo em instantes.",
