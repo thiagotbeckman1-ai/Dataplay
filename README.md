@@ -114,3 +114,12 @@ Foto (câmera ou galeria) -> IA de visão lê marca/modelo -> busca na web (pre�
 
 ## Deploy das funções (Supabase)
 Publicadas no projeto kskvjuyiqgofeanlmnsn: create-analysis, complete-upload, cancel-analysis, racket-upload-url, racket-analyze, coach-chat (verify_jwt desligado: cada uma valida o token do usuário). Segredos necessários no painel (Edge Functions > Secrets): AI_PROVIDER=anthropic, AI_API_KEY, AI_MODEL. Ainda não publicadas: billing-checkout, billing-portal, stripe-webhook (dependem do Stripe).
+
+## Vídeo de melhores momentos (compartilhar)
+- Na análise concluída, o botão **Criar vídeo para compartilhar** chama `highlight-request`; o worker (`worker/src/highlights/`) monta um MP4 vertical 1080x1920 com os trechos dos segundos apontados na análise (até 5 trechos, ~40 s), legenda, logo e cartão final DataPlay. Só metadados no banco (`highlight_videos`, migration 0014); o arquivo fica no Storage por 30 dias e é servido por `media-url` (URL assinada).
+- Desfoque de privacidade: ao redor da quadra (precisa dos 4 cantos marcados no envio) e nos rostos dos outros jogadores (precisa de `PERSON_MODEL_PATH`). É automático e pode falhar em alguns quadros; o app pede conferência antes de publicar.
+- Requer `ffmpeg` e fonte (Dockerfile instala `fonts-dejavu-core`); `FONT_FILE` e `LOGO_FILE` são opcionais. Limite diário: `HIGHLIGHT_DAILY_LIMIT` (padrão 5, na função).
+
+## Resumo da análise e raquete
+- A IA classifica cada achado por habilidade (`skill`); o app mostra um gráfico-resumo e deixa a análise completa recolhível.
+- Raquete: foto na tela e histórico das pesquisadas (`media-url` assina a foto).

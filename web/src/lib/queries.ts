@@ -58,6 +58,14 @@ export const useRacket = () => useQuery({
   },
 });
 
+export const useRackets = () => useQuery({
+  queryKey: ["racket", "all"],
+  queryFn: async () => {
+    const { data, error } = await supabase.from("racket_profiles").select("*").order("created_at", { ascending: false }).limit(50);
+    if (error) throw error; return data ?? [];
+  },
+});
+
 export const usePlans = () => useQuery({
   queryKey: ["plans"],
   queryFn: async () => must(await supabase.from("plans").select("code, name, kind, monthly_credits, max_video_mb, max_video_seconds, coach_daily_messages, duration_hours").eq("active", true).order("monthly_credits")),

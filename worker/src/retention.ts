@@ -16,3 +16,15 @@ export async function purgeExpiredVideos(db: SupabaseClient, store: Storage, bat
   }
   if (purged) log("videos_purged", { count: purged });
 }
+
+/** Vídeos de melhores momentos vencidos: apaga o arquivo e marca para gerar de novo. */
+export async function purgeExpiredHighlights(db: SupabaseClient, store: Storage, batch = 50) {
+  const { data } = await db.from("highlight_videos").select("id, storage_key").eq("status", "completed")
+    .lt("expires_at", new Date().toISOString()).limit(batch);
+  for (const h of data ?? []) {
+    try {
+      if (h.storage_key) await store.remove(h.storage_key);
+      await db.from("highlight_videos").update({ status: "failed", storage_key: null, error_code: "expired", error_message: "O vídeo expirou. Gere de novo." }).eq("id", h.id);
+    } catch { log("highlight_purge_failed", { id: h.id }); }
+  }
+}

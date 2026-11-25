@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { callFunction, ERROR_TEXT, uploadFile } from "../lib/api";
-import { useRacket } from "../lib/queries";
+import { useRackets } from "../lib/queries";
+import { RacketPhoto } from "../components/RacketPhoto";
 
 const IMAGES = ["image/jpeg", "image/png", "image/webp"];
 type Alt = { kind: "catalog"; brand: string; model: string; shape: string; balance: string; weight_grams: number | null; score: number } | { kind: "profile"; label: string };
@@ -11,7 +12,8 @@ const BAL: Record<string, string> = { baixo: "baixo", medio: "médio", alto: "al
 
 export default function Racket() {
   const qc = useQueryClient();
-  const saved = useRacket();
+  const list = useRackets();
+  const [sel, setSel] = useState<string | null>(null);
   const [stage, setStage] = useState<"" | "upload" | "analyze">("");
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
@@ -19,7 +21,7 @@ export default function Racket() {
   const [f, setF] = useState({ brand: "", model: "" });
   const busy = stage !== "";
   const fail = (e: unknown) => setError(ERROR_TEXT[(e as { code?: string }).code ?? "internal"] ?? ERROR_TEXT.internal);
-  const done = async () => { await qc.invalidateQueries({ queryKey: ["racket"] }); };
+  const done = async () => { setSel(null); await qc.invalidateQueries({ queryKey: ["racket"] }); };
 
   const onPhoto = async (photo?: File) => {
     if (!photo) return;
@@ -38,11 +40,11 @@ export default function Racket() {
   const correct = async () => {
     if (!f.brand.trim() || !f.model.trim()) return setError("Informe marca e modelo.");
     setError(""); setStage("analyze");
-    try { await callFunction("racket-analyze", { id: saved.data?.id, brand: f.brand.trim(), model: f.model.trim() }); setFix(false); await done(); }
+    try { await callFunction("racket-analyze", { id: r?.id, brand: f.brand.trim(), model: f.model.trim() }); setFix(false); await done(); }
     catch (e) { fail(e); } finally { setStage(""); }
   };
 
-  const r = saved.data;
+  const r = list.data?.find((x) => x.id === sel) ?? list.data?.[0];
   const ev = r?.evaluation as { score: number | null; reasons: string[]; alternatives: Alt[] } | null | undefined;
   const sp = (r?.specifications ?? {}) as { source?: { url: string; name: string | null } | null; price?: Price | null; shape_from?: string | null };
   const conf = (r?.identification as { confidence?: string } | null)?.confidence;
@@ -73,7 +75,10 @@ export default function Racket() {
       ) : (
         <>
           <section className="card">
-            <h2>{r.brand} {r.model}</h2>
+            <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+              <RacketPhoto id={r.id} hasImage={!!r.image_storage_key} size={112} />
+              <div><h2>{r.brand} {r.model}</h2><span className="mu" style={{ fontSize: 13 }}>Pesquisada em {new Date(r.created_at).toLocaleDateString("pt-BR")}</span></div>
+            </div>
             <span className="mu">Identificação pela foto, confiança {conf ?? "baixa"}. {conf === "baixa" ? "Confira: pode estar errada." : ""}</span>
             <span>Formato: {r.shape ?? "não encontrado"}{r.shape && sp.shape_from === "foto" ? " (pela foto)" : ""} · Equilíbrio: {r.balance ? BAL[r.balance] : "não encontrado"} · Peso: {r.weight_grams ? `${r.weight_grams} g` : "não encontrado"}</span>
             {sp.price
@@ -102,8 +107,42 @@ export default function Racket() {
               <span className="mu" style={{ fontSize: 13 }}>A nota é uma estimativa por regras gerais e pelo seu perfil; não garante desempenho nem previne lesões. Para dor ou lesão, procure um profissional de saúde.</span>
             </section>
           )}
+          <RacketHistory rows={list.data ?? []} current={r.id} onPick={(id) => { setSel(id); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
         </>
       )}
     </>
+  );
+}
+
+type HRow = { id: string; brand: string; model: string; created_at: string; image_storage_key: string | null; evaluation: { score: number | null } | null; specifications: { price?: { min_brl: number; max_brl: number } | null } | null };
+function RacketHistory({ rows, current, onPick }: { rows: HRow[]; current: string; onPick: (id: string) => void }) {
+  if (rows.length < 1) return null;
+  const scored = rows.filter((x) => typeof x.evaluation?.score === "number");
+  const best = scored.reduce<HRow | null>((b, x) => (!b || x.evaluation!.score! > b.evaluation!.score! ? x : b), null);
+  const prices = rows.map((x) => x.specifications?.price).filter((p): p is { min_brl: number; max_brl: number } => !!p).map((p) => (p.min_brl + p.max_brl) / 2);
+  const avg = prices.length ? prices.reduce((a, b) => a + b, 0) / prices.length : null;
+  return (
+    <section className="card">
+      <h2>Histórico de raquetes pesquisadas</h2>
+      <div className="grid2" style={{ marginBottom: 4 }}>
+        <div><span className="big">{rows.length}</span><br /><span className="mu">pesquisadas</span></div>
+        <div><span className="big">{best ? String(best.evaluation!.score).replace(".", ",") : "—"}</span><br /><span className="mu">{best ? `melhor aderência: ${best.brand} ${best.model}` : "sem nota ainda"}</span></div>
+      </div>
+      {avg !== null && <span className="mu">Preço estimado médio das pesquisadas: <b>{brl(avg)}</b> (de {prices.length} com preço encontrado).</span>}
+      <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8 }}>
+        {rows.map((x) => {
+          const pr = x.specifications?.price;
+          return (
+            <li key={x.id}>
+              <button className="btn ghost" onClick={() => onPick(x.id)} aria-current={x.id === current} style={{ width: "100%", justifyContent: "flex-start", gap: 12, textAlign: "left", height: "auto", padding: 8 }}>
+                <RacketPhoto id={x.id} hasImage={!!x.image_storage_key} size={56} />
+                <span style={{ flex: 1 }}><b>{x.brand} {x.model}</b><br /><span className="mu" style={{ fontSize: 13 }}>{new Date(x.created_at).toLocaleDateString("pt-BR")}{pr ? ` · ${pr.min_brl === pr.max_brl ? brl(pr.min_brl) : `${brl(pr.min_brl)} a ${brl(pr.max_brl)}`}` : ""}</span></span>
+                <span>{typeof x.evaluation?.score === "number" ? `${String(x.evaluation.score).replace(".", ",")}/10` : "—"}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

@@ -3,6 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
 import HeatMap, { type HeatData } from "../components/HeatMap";
 import { STATUS_LABEL } from "../lib/status";
+import { SkillSummary } from "../components/SkillSummary";
+import { HighlightCard } from "../components/HighlightCard";
 
 const ACTIVE = ["awaiting_upload", "queued", "processing"];
 const mmss = (n: number) => `${Math.floor(n / 60)}:${String(Math.round(n % 60)).padStart(2, "0")}`;
@@ -16,10 +18,11 @@ function line(x: unknown): string {
   return String(x);
 }
 
-function Section({ title, items }: { title: string; items: unknown }) {
+function Section({ title, items, bare }: { title: string; items: unknown; bare?: boolean }) {
   const arr = Array.isArray(items) ? items : [];
   if (!arr.length) return null;
-  return <section className="card"><h2>{title}</h2><ul>{arr.map((x, i) => <li key={i}>{line(x)}</li>)}</ul></section>;
+  const list = <ul>{arr.map((x, i) => <li key={i}>{line(x)}</li>)}</ul>;
+  return bare ? <div><h3 style={{ margin: "12px 0 4px" }}>{title}</h3>{list}</div> : <section className="card"><h2>{title}</h2>{list}</section>;
 }
 
 type Metric = { data?: unknown; label?: string; status: "calculated" | "unavailable"; value?: string | number; confidence?: number; reason?: string };
@@ -55,12 +58,20 @@ export default function AnalysisDetail() {
       </section>
       {rs && (
         <>
-          {rs.summary && <section className="card"><h2>Resumo</h2><span>{rs.summary}</span></section>}
-          <Section title="Pontos fortes" items={rs.strengths} />
-          <Section title="Oportunidades de evolução" items={rs.improvement_areas} />
-          <Section title="Técnica" items={rs.technical_findings} />
-          <Section title="Decisões táticas" items={rs.tactical_findings} />
-          <Section title="Exercícios recomendados" items={rs.exercises} />
+          <section className="card">
+            <h2>Resumo</h2>
+            {rs.summary && <span>{rs.summary}</span>}
+            <SkillSummary strengths={rs.strengths} improvements={rs.improvement_areas} />
+          </section>
+          <details className="card more">
+            <summary style={{ cursor: "pointer", fontWeight: 600 }}>Ver análise completa, com os segundos apontados</summary>
+            <Section title="Pontos fortes" items={rs.strengths} bare />
+            <Section title="Oportunidades de evolução" items={rs.improvement_areas} bare />
+            <Section title="Técnica" items={rs.technical_findings} bare />
+            <Section title="Decisões táticas" items={rs.tactical_findings} bare />
+            <Section title="Exercícios recomendados" items={rs.exercises} bare />
+          </details>
+          <HighlightCard analysisId={j.id} hasCorners={!!(j.tracking as { corners?: unknown } | null)?.corners} />
           {heat && heat.seconds?.length > 0 && (
             <section className="card"><h2>Mapa de calor</h2>
               <HeatMap data={heat} />

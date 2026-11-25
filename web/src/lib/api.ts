@@ -7,7 +7,7 @@ export const ERROR_TEXT: Record<string, string> = {
   video_too_long: "O vídeo é mais longo que o limite do seu plano.",
   upload_not_found: "O envio não foi concluído. Tente novamente.",
   unauthorized: "Sua sessão expirou. Entre novamente.",
-  quota_exceeded: "Você atingiu o limite diário de mensagens do seu plano.",
+  quota_exceeded: "Você atingiu o limite diário desta função. Tente de novo amanhã.",
   ai_unavailable: "O treinador está indisponível agora. Sua mensagem não foi contada.",
   invalid_message: "Escreva uma mensagem de até 1000 caracteres.",
   unsupported_image: "Formato de imagem não aceito. Use JPG, PNG ou WebP.",
@@ -21,6 +21,9 @@ export const ERROR_TEXT: Record<string, string> = {
   not_beach_tennis: "Esta parece ser uma raquete de outro esporte (por exemplo, tênis de quadra). Fotografe uma raquete de beach tennis.",
   not_identified: "Não consegui identificar a raquete. Tire outra foto mostrando bem a marca e o modelo, ou informe-os em \"Não é essa raquete?\".",
   invalid_tracking: "A marcação da quadra não é válida. Refaça a marcação ou envie sem ela.",
+  analysis_not_ready: "A análise ainda não terminou.",
+  video_expired: "O vídeo original já foi apagado (guardamos por 30 dias). Envie de novo para gerar os melhores momentos.",
+  not_found: "Não encontramos este item.",
   internal: "Algo deu errado do nosso lado. Tente de novo em instantes.",
 };
 
