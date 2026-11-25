@@ -11,6 +11,7 @@ import { buildMetrics } from "./metrics";
 import { setProgress, type Job } from "./queue";
 import { AnalysisSchema } from "./schema";
 import type { Storage } from "./storage";
+import { athleteSummary } from "./athlete";
 import { log } from "./log";
 
 export async function runPipeline(job: Job, d: { db: SupabaseClient; store: Storage; analyzer: Analyzer; cfg: Config }) {
@@ -30,8 +31,8 @@ export async function runPipeline(job: Job, d: { db: SupabaseClient; store: Stor
     const frames = await extractFrames(file, dir, duration, cfg.maxFrames, cfg.frameWidth);
     await setProgress(db, job.id, 45);
 
-    const { data: profile } = await db.from("profiles").select("skill_level, dominant_hand").eq("id", job.user_id).maybeSingle();
-    const raw = await analyzer.analyze(frames, { skillLevel: profile?.skill_level ?? null, dominantHand: profile?.dominant_hand ?? null, durationSeconds: duration });
+    const { data: profile } = await db.from("profiles").select("skill_level, dominant_hand, play_position, play_style, play_frequency, competition_level, injuries, injury_status, injury_notes, health_consent_at").eq("id", job.user_id).maybeSingle();
+    const raw = await analyzer.analyze(frames, { skillLevel: profile?.skill_level ?? null, dominantHand: profile?.dominant_hand ?? null, durationSeconds: duration, athlete: athleteSummary(profile) });
     await setProgress(db, job.id, 85);
 
     const parsed = AnalysisSchema.safeParse(raw.json);

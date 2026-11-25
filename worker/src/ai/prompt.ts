@@ -11,6 +11,7 @@ Regras obrigatórias:
 - Se a imagem não permite concluir algo (câmera longe, baixa luz, jogador cortado), diga em "confidence_notes".
 - Não invente números, pontuações, estatísticas ou nomes. Não dê diagnóstico médico.
 - Recomende exercícios compatíveis com o nível informado.
+- Se o jogador informar lesões ou dores, NÃO sugira exercícios que sobrecarreguem essas regiões: ofereça alternativas adaptadas e recomende avaliação de um profissional de saúde quando houver dor. Não diagnostique e não prometa prevenção de lesões.
 
 Formato:
 {"summary": string,
@@ -23,5 +24,5 @@ Formato:
 
 export function userText(frames: Frame[], ctx: AnalysisContext): string {
   const list = frames.map((f) => `Quadro ${f.index}: ${f.timestamp}s`).join("; ");
-  return `Nível do jogador: ${ctx.skillLevel ?? "não informado"}. Mão dominante: ${ctx.dominantHand ?? "não informada"}. Duração do vídeo: ${Math.round(ctx.durationSeconds)}s. ${frames.length} quadros enviados em ordem. ${list}. Analise e responda no formato JSON pedido.`;
+  return `Nível do jogador: ${ctx.skillLevel ?? "não informado"}. Mão dominante: ${ctx.dominantHand ?? "não informada"}. ${ctx.athlete ? `Perfil informado pelo jogador: ${ctx.athlete} ` : ""}Duração do vídeo: ${Math.round(ctx.durationSeconds)}s. ${frames.length} quadros enviados em ordem. ${list}. Analise e responda no formato JSON pedido.`;
 }

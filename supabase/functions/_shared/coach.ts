@@ -1,3 +1,4 @@
+import { athleteSummary } from "./athlete.ts";
 // Funções puras do treinador virtual (sem dependências, testáveis fora do Deno).
 export const MAX_MESSAGE_CHARS = 1000;
 export const MAX_HISTORY = 10;
@@ -32,8 +33,9 @@ function racketLine(r: RacketCtx | null | undefined): string {
     (alts.length ? `Opções sugeridas: ${alts.join("; ")}.` : "");
 }
 
-export function formatContext(profile: { skill_level?: string | null; dominant_hand?: string | null } | null, results: Result[], racket?: RacketCtx | null): string {
-  const p = `Perfil: nível ${profile?.skill_level ?? "não informado"}; mão dominante ${profile?.dominant_hand ?? "não informada"}.\n${racketLine(racket)}`;
+export function formatContext(profile: ({ skill_level?: string | null; dominant_hand?: string | null } & Record<string, unknown>) | null, results: Result[], racket?: RacketCtx | null): string {
+  const extra = athleteSummary(profile);
+  const p = `Perfil: nível ${profile?.skill_level ?? "não informado"}; mão dominante ${profile?.dominant_hand ?? "não informada"}.${extra ? ` ${extra}` : ""}\n${racketLine(racket)}`;
   if (!results.length) return `${p}\nNenhuma análise concluída: não há dados das partidas do jogador.`;
   const blocks = results.map((r, i) => {
     const parts = [`${i + 1}) ${cut(r.title ?? "Análise", 60)}: ${cut(r.summary ?? "sem resumo", 400)}`];

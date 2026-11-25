@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
       .order("created_at", { ascending: false }).limit(MAX_HISTORY);
     const history = trimHistory((hist ?? []).reverse());
 
-    const { data: profile } = await db.from("profiles").select("skill_level, dominant_hand").eq("id", userId).maybeSingle();
+    const { data: profile } = await db.from("profiles").select("skill_level, dominant_hand, play_position, play_style, play_frequency, competition_level, injuries, injury_status, injury_notes, health_consent_at").eq("id", userId).maybeSingle();
     const { data: rows } = await db.from("analysis_results")
       .select("summary, strengths, improvement_areas, confidence_notes, analysis_jobs(title)")
       .eq("user_id", userId).order("created_at", { ascending: false }).limit(3);
