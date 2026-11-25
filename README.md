@@ -36,7 +36,7 @@ Fluxo: pega job (`claim_analysis_job`, SKIP LOCKED) → baixa o vídeo do Storag
 4. Storage: a migration `0007` cria o bucket privado `dataplay` (não precisa de CORS nem de outro serviço). Confira o limite de tamanho por arquivo e de espaço do seu plano do Supabase em Settings → Storage: vídeos maiores que o limite global do projeto serão recusados.
 5. Segredos das functions: `supabase secrets set VIDEO_RETENTION_DAYS=30 AI_API_KEY=... AI_MODEL=...` (o bucket é `dataplay` por padrão; mude com `STORAGE_BUCKET`).
 6. Aplique também `supabase/migrations/0002_worker.sql` e `0003_coach.sql` e `0004_racket.sql` e `0005_billing.sql`.
-7. `supabase functions deploy create-analysis complete-upload cancel-analysis coach-chat racket-upload-url racket-identify racket-lookup racket-save billing-checkout billing-portal`
+7. `supabase functions deploy create-analysis complete-upload cancel-analysis coach-chat racket-upload-url racket-analyze billing-checkout billing-portal`
 8. Suba o worker (seção acima).
 9. `npx expo start` (use um development build; o app usa módulos nativos).
 
@@ -108,3 +108,9 @@ Depois da foto (ou digitando marca e modelo), o botão **Buscar especificações
 - **Modelo:** informe `PERSON_MODEL_PATH` com um ONNX de detecção de pessoas no formato YOLOv8. Atenção à licença do modelo escolhido (o YOLOv8 da Ultralytics é AGPL).
 - **Limites:** câmera precisa ficar parada; posição é estimada pelos pés (corte na imagem erra); jogadores muito pequenos ou ocultos não são rastreados. Velocidade do saque ainda não está implementada.
 - **Cópias compartilhadas:** `court.ts` e `athlete.ts` existem em worker, função do Supabase e app; edite em `worker/src` e rode `scripts/sync-shared.sh` (um teste falha se divergirem).
+
+## Raquete automática (`racket-analyze`)
+Foto (câmera ou galeria) -> IA de visão lê marca/modelo -> busca na web (preço em R$ e especificações) -> nota de aderência calculada no servidor com o perfil (nível, estilo e, com consentimento, lesões). O usuário não digita nada; "Não é essa raquete?" aceita só marca e modelo. Preço, equilíbrio e peso só valem com fonte https realmente recuperada pela busca; senão aparecem como "não encontrado". Custo: busca na web a US$ 10 por 1.000 buscas (até 3 por análise) mais tokens. Requer a busca na web habilitada no Console da Anthropic.
+
+## Deploy das funções (Supabase)
+Publicadas no projeto kskvjuyiqgofeanlmnsn: create-analysis, complete-upload, cancel-analysis, racket-upload-url, racket-analyze, coach-chat (verify_jwt desligado: cada uma valida o token do usuário). Segredos necessários no painel (Edge Functions > Secrets): AI_PROVIDER=anthropic, AI_API_KEY, AI_MODEL. Ainda não publicadas: billing-checkout, billing-portal, stripe-webhook (dependem do Stripe).
