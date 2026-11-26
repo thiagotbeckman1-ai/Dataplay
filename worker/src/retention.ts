@@ -28,3 +28,9 @@ export async function purgeExpiredHighlights(db: SupabaseClient, store: Storage,
     } catch { log("highlight_purge_failed", { id: h.id }); }
   }
 }
+
+/** Expira créditos de pacotes vencidos (12 meses). */
+export async function expireCreditPacks(db: SupabaseClient) {
+  const { data, error } = await db.rpc("expire_credit_packs");
+  if (error) log("expire_credits_failed", { code: error.code }); else if (data) log("credits_expired", { count: data });
+}

@@ -69,7 +69,7 @@ export const useRackets = () => useQuery({
 
 export const usePlans = () => useQuery({
   queryKey: ["plans"],
-  queryFn: async () => must(await supabase.from("plans").select("code, name, kind, monthly_credits, max_video_mb, max_video_seconds, coach_daily_messages, duration_hours").eq("active", true).order("monthly_credits")),
+  queryFn: async () => must(await supabase.from("plans").select("code, name, kind, monthly_credits, max_video_mb, max_video_seconds, coach_daily_messages, duration_hours, price_cents, validity_days").eq("active", true).order("price_cents", { nullsFirst: true })),
 });
 
 export const useSubscription = () => useQuery({

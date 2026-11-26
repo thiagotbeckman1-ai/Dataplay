@@ -36,6 +36,13 @@ async function activateDayUse(db: Db, s: Stripe.Checkout.Session, m: { userId: s
   await db.rpc("grant_credits", { p_user: m.userId, p_amount: p.monthly_credits, p_key: grantKey("dayuse", s.id), p_desc: "Créditos do Day Use" });
 }
 
+async function grantPack(db: Db, s: Stripe.Checkout.Session, m: { userId: string; planCode: string }) {
+  const { data: p } = await db.from("plans").select("code, name, kind, monthly_credits, validity_days").eq("code", m.planCode).maybeSingle();
+  if (!p || p.kind !== "credit_pack") return;
+  const expires = new Date(Date.now() + (p.validity_days ?? 365) * 86400_000).toISOString();
+  await db.rpc("grant_credits", { p_user: m.userId, p_amount: p.monthly_credits, p_key: grantKey("pack", s.id), p_desc: `Créditos do ${p.name}`, p_expires: expires });
+}
+
 async function handle(event: Stripe.Event, db: Db) {
   switch (event.type) {
     case "checkout.session.completed":
@@ -44,7 +51,10 @@ async function handle(event: Stripe.Event, db: Db) {
       const m = parseMetadata(s.metadata);
       if (!m) return;
       if (s.mode === "subscription" && s.subscription) await syncSubscription(db, await stripe.subscriptions.retrieve(String(s.subscription)));
-      else if (s.mode === "payment" && s.payment_status === "paid") await activateDayUse(db, s, m);
+      else if (s.mode === "payment" && s.payment_status === "paid") {
+        const { data: p } = await db.from("plans").select("kind").eq("code", m.planCode).maybeSingle();
+        if (p?.kind === "credit_pack") await grantPack(db, s, m); else await activateDayUse(db, s, m);
+      }
       return;
     }
     case "invoice.paid": {

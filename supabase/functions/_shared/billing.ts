@@ -4,7 +4,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 /** Metadados que NÓS colocamos na sessão de checkout; sem eles o evento não é nosso e é ignorado. */
 export function parseMetadata(m: any): { userId: string; planCode: string } | null {
   const u = m?.user_id, p = m?.plan_code;
-  return typeof u === "string" && UUID_RE.test(u) && typeof p === "string" && /^[a-z_]{2,30}$/.test(p) ? { userId: u, planCode: p } : null;
+  return typeof u === "string" && UUID_RE.test(u) && typeof p === "string" && /^[a-z0-9_]{2,30}$/.test(p) ? { userId: u, planCode: p } : null;
 }
 
 export const mapStripeStatus = (s: string) => (s === "active" || s === "trialing" ? "active" : s);

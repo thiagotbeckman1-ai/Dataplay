@@ -27,10 +27,16 @@ export default function Plans() {
 
   const current = plan.data?.code ?? "free";
   const paid = !!sub.data;
+  const brl = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const describe = (p: NonNullable<typeof plans.data>[number]) =>
     p.kind === "free" ? `${p.monthly_credits} créditos de boas-vindas`
     : p.kind === "day_use" ? `${p.monthly_credits} créditos válidos por ${p.duration_hours ?? 24} h · não é assinatura`
-    : `${p.monthly_credits} créditos por mês`;
+    : p.kind === "credit_pack" ? `${p.monthly_credits} créditos · pagamento único · válidos por ${Math.round((p.validity_days ?? 365) / 30)} meses`
+    : `${p.monthly_credits} créditos por mês · renova todo mês`;
+  const perCredit = (p: NonNullable<typeof plans.data>[number]) => p.price_cents && p.monthly_credits ? `${brl(p.price_cents / p.monthly_credits)} por crédito` : null;
+  const visible = (plans.data ?? []).filter((p) => p.kind === "free" || p.price_cents);
+  const order = { free: 0, subscription: 1, credit_pack: 2, day_use: 3 } as Record<string, number>;
+  const list = [...visible].sort((a, b) => order[a.kind] - order[b.kind] || (a.price_cents ?? 0) - (b.price_cents ?? 0));
 
   return (
     <>
@@ -45,22 +51,24 @@ export default function Plans() {
         {paid && sub.data?.plan_code !== "day_use" && <button className="btn ghost" disabled={busy !== null} onClick={() => go("billing-portal", {}, "portal")}>Gerenciar assinatura e pagamento</button>}
       </section>
       {error && <span className="er" role="alert">{error}</span>}
-      {plans.data?.map((p) => (
+      {list.map((p) => (
         <section key={p.code} className="card">
           <h2>{p.name}{current === p.code ? " · atual" : ""}</h2>
+          {p.price_cents && <b style={{ fontSize: 22 }}>{brl(p.price_cents)}{p.kind === "subscription" ? " /mês" : ""}</b>}
           <ul>
             <li>{describe(p)}</li>
+            {perCredit(p) && <li>{perCredit(p)}</li>}
             <li>Vídeos até {p.max_video_mb} MB e {Math.round(p.max_video_seconds / 60)} min</li>
             <li>{p.coach_daily_messages} mensagens por dia com o treinador</li>
           </ul>
           {p.kind !== "free" && (
-            <button className="btn" disabled={busy !== null || current === p.code} onClick={() => go("billing-checkout", { planCode: p.code }, p.code)}>
-              {busy === p.code ? "Abrindo pagamento…" : current === p.code ? "Plano ativo" : p.kind === "subscription" ? "Assinar" : "Comprar acesso de 24 h"}
+            <button className="btn" disabled={busy !== null || (p.kind !== "credit_pack" && current === p.code)} onClick={() => go("billing-checkout", { planCode: p.code }, p.code)}>
+              {busy === p.code ? "Abrindo pagamento…" : p.kind !== "credit_pack" && current === p.code ? "Plano ativo" : p.kind === "subscription" ? "Assinar" : p.kind === "credit_pack" ? "Comprar créditos" : "Comprar acesso de 24 h"}
             </button>
           )}
         </section>
       ))}
-      <p className="mu" style={{ fontSize: 13 }}>O valor é mostrado na página de pagamento do Stripe. Limites e benefícios são configurados no backend. Seu acesso só muda depois que o servidor confirma o pagamento.</p>
+      <p className="mu" style={{ fontSize: 13 }}>Pagamento seguro pelo Stripe. Créditos de pacote avulso valem por 12 meses; os da assinatura renovam todo mês. Limites e benefícios são configurados no backend. Seu acesso só muda depois que o servidor confirma o pagamento.</p>
     </>
   );
 }

@@ -18,7 +18,7 @@ Deno.serve(async (req) => {
   const nowIso = new Date().toISOString();
   const { data: active } = await db.from("subscriptions").select("plan_code").eq("user_id", userId).eq("status", "active")
     .or(`expires_at.is.null,expires_at.gt.${nowIso}`);
-  if (active?.some((s) => s.plan_code === plan.code)) return json({ error: plan.kind === "subscription" ? "already_subscribed" : "already_active" }, 409);
+  if (plan.kind !== "credit_pack" && active?.some((s) => s.plan_code === plan.code)) return json({ error: plan.kind === "subscription" ? "already_subscribed" : "already_active" }, 409);
 
   const { data: prev } = await db.from("subscriptions").select("provider_customer_id").eq("user_id", userId).eq("provider", "stripe")
     .not("provider_customer_id", "is", null).order("created_at", { ascending: false }).limit(1).maybeSingle();
