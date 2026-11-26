@@ -1,4 +1,5 @@
 import { useState, type RefObject } from "react";
+import CourtGuide from "./CourtGuide";
 import { parseTracking, type Pt, type Tracking } from "../lib/court";
 
 const LABELS = ["canto ESQUERDO mais perto da câmera", "canto DIREITO mais perto da câmera", "canto DIREITO mais longe da câmera", "canto ESQUERDO mais longe da câmera"];
@@ -49,13 +50,14 @@ export default function CourtPicker({ videoRef, onChange, disabled }: { videoRef
   const reset = () => { setFrame(null); setPlayer(null); setCorners([]); setCornerMode(false); setError(""); onChange(null); };
 
   const instruction = !frame ? "Pause o vídeo num momento em que você apareça e toque em “Marcar jogador”."
-    : cornerMode ? (corners.length < 4 ? `Mapa de calor: toque no ${LABELS[corners.length]} (${corners.length + 1}/4).` : "Cantos marcados. O relatório terá mapa de calor e distância.")
+    : cornerMode ? (corners.length < 4 ? `Quadra inteira, canto ${corners.length + 1} de 4: toque no ${LABELS[corners.length]}.` : "Cantos marcados. O relatório terá mapa de calor e distância.")
     : !player ? "Toque em você, no meio do seu corpo." : "Jogador marcado. Toque de novo para corrigir, ou adicione o mapa de calor.";
   const ready = !!player && !error;
 
   return (
     <div className="court-pick">
       <span className={ready ? "ok" : "mu"} role="status" style={{ minHeight: "2.8em" }}>{instruction}</span>
+      {cornerMode && <CourtGuide />}
       {frame && (
         <div className="court-frame" onPointerDown={tap} style={{ touchAction: "manipulation" }}>
           <img src={frame.src} alt="Quadro do vídeo para marcar o jogador" draggable={false} />

@@ -1,4 +1,5 @@
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
+import DeleteAnalysis from "../components/DeleteAnalysis";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
 import HeatMap, { type HeatData } from "../components/HeatMap";
@@ -36,6 +37,7 @@ function heatReason(tracking: { corners?: unknown } | null, m?: Metric): string 
 
 export default function AnalysisDetail() {
   const { id } = useParams();
+  const nav = useNavigate();
   const job = useQuery({
     queryKey: ["job", id],
     queryFn: async () => { const { data, error } = await supabase.from("analysis_jobs").select("*").eq("id", id!).single(); if (error) throw error; return data; },
@@ -99,6 +101,7 @@ export default function AnalysisDetail() {
           <Section title="Limitações e confiança" items={rs.confidence_notes} />
         </>
       )}
+      {!ACTIVE.includes(j.status) && <section className="card"><DeleteAnalysis jobId={j.id} onDeleted={() => nav("/history")} /></section>}
     </>
   );
 }

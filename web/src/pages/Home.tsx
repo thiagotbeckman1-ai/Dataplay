@@ -2,6 +2,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { lazy, Suspense } from "react";
 import { useCredits, useFindingCounts, useIsAdmin, useJobs, usePlan, useProfile } from "../lib/queries";
 import { PushToggle } from "./Notifications";
+import HeatHistory from "../components/HeatHistory";
 import { SkillRadar } from "../components/SkillRadar";
 import { skillRows } from "../lib/skills";
 import { STATUS_LABEL } from "../lib/status";
@@ -28,6 +29,7 @@ export function Dashboard() {
           <span className="mu" style={{ fontSize: 13 }}>Total nas suas análises: {S} pontos fortes e {O} oportunidades. É uma contagem de observações da IA, não uma nota de desempenho.</span>
         </>
       ) : <span className="mu">Conclua uma análise para ver o painel acumulado.</span>}
+      <HeatHistory />
     </section>
   );
 }

@@ -113,3 +113,16 @@ export const useAdminPlans = (on: boolean) => useQuery({ queryKey: ["adm-plans"]
 export const useAdminUsers = (search: string, on: boolean) => useQuery({ queryKey: ["adm-users", search], enabled: on, queryFn: () => rpc<AdminUser[]>("admin_user_list", { p_search: search || null, p_limit: 50, p_offset: 0 }) });
 export const useAdminUsage = (days: number, on: boolean) => useQuery({ queryKey: ["adm-usage", days], enabled: on, queryFn: () => rpc<UsageDay[]>("admin_usage_daily", { p_days: days }) });
 export const useAnalysisCosts = () => useQuery({ queryKey: ["analysis-costs"], queryFn: async () => must(await supabase.from("analysis_costs").select("analysis_type, credits")) });
+
+/** Mapas de calor calculados de todas as análises concluídas (para o histórico na Home). */
+export const useHeatHistory = () => useQuery({
+  queryKey: ["heat-history"],
+  queryFn: async () => {
+    const rows = must(await supabase.from("analysis_results").select("analysis_job_id, metrics, created_at, analysis_jobs(title)").order("created_at", { ascending: false }).limit(60));
+    return (rows as any[]).flatMap((r) => {
+      const h = r.metrics?.court_heatmap;
+      const data = h?.status === "calculated" ? h.data : null;
+      return data?.seconds?.length ? [{ job: r.analysis_job_id as string, title: (r.analysis_jobs?.title ?? "Análise") as string, date: r.created_at as string, data: data as { cols: number; rows: number; cell_m: number; seconds: number[][] } }] : [];
+    });
+  },
+});

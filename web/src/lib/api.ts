@@ -23,6 +23,7 @@ export const ERROR_TEXT: Record<string, string> = {
   invalid_tracking: "A marcação da quadra não é válida. Refaça a marcação ou envie sem ela.",
   analysis_not_ready: "A análise ainda não terminou.",
   video_expired: "O vídeo original já foi apagado (guardamos por 30 dias). Envie de novo para gerar os melhores momentos.",
+  analysis_active: "Esta análise ainda está em andamento. Aguarde terminar para apagar.",
   not_found: "Não encontramos este item.",
   internal: "Algo deu errado do nosso lado. Tente de novo em instantes.",
 };

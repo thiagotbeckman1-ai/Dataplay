@@ -79,8 +79,8 @@ export default function NewAnalysis() {
             <label>Nome da análise<input value={title} maxLength={60} disabled={busy} onChange={(e) => setTitle(e.target.value)} /></label>
           </section>
           <section className="card">
-            <h2>2. Marque você (opcional)</h2>
-            <span className="mu">Com 4 jogadores em quadra, um toque em você mostra à IA qual jogador analisar. Se quiser, adicione o mapa de calor (4 toques nos cantos da quadra) para medir por onde você andou e a distância percorrida; funciona melhor com a câmera parada. Só coordenadas são enviadas.</span>
+            <h2>2. Marque você</h2>
+            <span className="mu">Com 4 jogadores em quadra, um toque em você mostra à IA qual jogador analisar. Para gerar o mapa de calor e a distância percorrida, toque também nos 4 cantos da quadra inteira (os dois lados da rede); funciona melhor com a câmera parada. Só coordenadas são enviadas.</span>
             <CourtPicker videoRef={videoRef} onChange={setTracking} disabled={busy} />
           </section>
           <section className="card">
