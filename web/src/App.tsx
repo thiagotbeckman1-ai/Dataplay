@@ -38,7 +38,7 @@ function Drawer({ onClose }: { onClose: () => void }) {
     <>
       <div className="scrim" onClick={onClose} aria-hidden="true" />
       <nav className="menu" aria-label="Menu">
-        <strong className="brand" style={{ margin: "0 12px", fontSize: 22, color: "#7c3aed" }}>DataPlay</strong>
+        <strong className="brand" style={{ margin: "0 12px", fontSize: 22, display: "flex", alignItems: "center", gap: 8 }}><img src="/icons/logo-ball.png" alt="" width={32} height={32} />DataPlay</strong>
         <span className="who">{profile.data?.display_name ?? "Atleta"}</span>
         <h3>Recursos</h3>
         {link("/racket", <Ic.Racket />, "Análise de raquete")}

@@ -30,9 +30,9 @@ export const useJobs = (limit?: number) => useQuery({
 export const useFindingCounts = () => useQuery({
   queryKey: ["finding-counts"],
   queryFn: async () => {
-    const rows = must(await supabase.from("analysis_results").select("id, strengths, improvement_areas, created_at, analysis_jobs(title)").order("created_at"));
+    const rows = must(await supabase.from("analysis_results").select("id, analysis_job_id, strengths, improvement_areas, created_at, analysis_jobs(title)").order("created_at"));
     return (rows as any[]).map((r) => ({
-      id: r.id as string, title: (r.analysis_jobs?.title ?? "Análise") as string, date: r.created_at as string,
+      id: r.id as string, job: r.analysis_job_id as string, title: (r.analysis_jobs?.title ?? "Análise") as string, date: r.created_at as string,
       strengths: Array.isArray(r.strengths) ? r.strengths.length : 0,
       improvements: Array.isArray(r.improvement_areas) ? r.improvement_areas.length : 0,
     }));

@@ -17,7 +17,10 @@ Deno.serve(async (req) => {
   } else if (b.kind === "highlight") {
     const { data } = await db.from("highlight_videos").select("storage_key, status").eq("id", id).eq("user_id", userId).maybeSingle();
     key = data?.status === "completed" ? data.storage_key ?? null : null;
-    if (b.download) download = "dataplay-melhores-momentos.mp4";
+    if (b.download) {
+      const base = typeof b.filename === "string" ? b.filename.replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().replace(/\.mp4$/i, "").slice(0, 60) : "";
+      download = `${base || "dataplay-melhores-momentos"}.mp4`;
+    }
   } else return json({ error: "invalid_body" }, 400);
   if (!key) return json({ error: "not_found" }, 404);
   const { data, error } = await db.storage.from(BUCKET()).createSignedUrl(key, 3600, download ? { download } : undefined);

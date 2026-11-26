@@ -27,6 +27,12 @@ function Section({ title, items, bare }: { title: string; items: unknown; bare?:
 
 type Metric = { data?: unknown; label?: string; status: "calculated" | "unavailable"; value?: string | number; confidence?: number; reason?: string };
 
+function heatReason(tracking: { corners?: unknown } | null, m?: Metric): string {
+  if (!tracking) return "Este vídeo foi enviado sem marcar o jogador na quadra. Ao enviar, toque em você e nos 4 cantos da quadra para gerar o mapa de calor.";
+  if (!tracking.corners) return "Faltou marcar os 4 cantos da quadra ao enviar o vídeo.";
+  return m?.reason ?? "O rastreamento do jogador não pôde ser concluído.";
+}
+
 export default function AnalysisDetail() {
   const { id } = useParams();
   const job = useQuery({
@@ -71,11 +77,15 @@ export default function AnalysisDetail() {
             <Section title="Decisões táticas" items={rs.tactical_findings} bare />
             <Section title="Exercícios recomendados" items={rs.exercises} bare />
           </details>
-          <HighlightCard analysisId={j.id} hasCorners={!!(j.tracking as { corners?: unknown } | null)?.corners} />
-          {heat && heat.seconds?.length > 0 && (
+          <HighlightCard analysisId={j.id} title={j.title} hasCorners={!!(j.tracking as { corners?: unknown } | null)?.corners} />
+          {heat && heat.seconds?.length > 0 ? (
             <section className="card"><h2>Mapa de calor</h2>
               <HeatMap data={heat} />
               <span className="mu">{all.court_heatmap.value}. Quanto mais forte a cor, mais tempo você ficou ali. Posições estimadas pelos pés, a partir da marcação da quadra.</span>
+            </section>
+          ) : (
+            <section className="card"><h2>Mapa de calor</h2>
+              <span className="mu">Indisponível nesta análise. {heatReason(j.tracking as { corners?: unknown } | null, all.court_heatmap)}</span>
             </section>
           )}
           {metrics.length > 0 && (

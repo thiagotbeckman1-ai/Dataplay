@@ -22,17 +22,21 @@ export function Dashboard() {
       </div>
       {d.length ? (
         <>
-          <span className="mu">Achados por análise (da mais antiga à mais recente)</span>
-          <div className="chart" role="img" aria-label={`Pontos fortes: ${S}. Oportunidades: ${O}.`}>
-            {d.map((x) => (
-              <div key={x.id} className="col" title={x.title}>
-                <i style={{ height: `${(x.improvements / max) * 90}px`, background: "var(--ball)", borderRadius: "4px 4px 0 0" }} />
-                <i style={{ height: `${(x.strengths / max) * 90}px`, background: "var(--ok)" }} />
-              </div>
+          <b>O que a IA encontrou em cada vídeo</b>
+          <div style={{ display: "grid", gap: 12 }}>
+            {[...d].reverse().slice(0, 6).map((x) => (
+              <Link key={x.id} to={`/analysis/${x.job}`} className="hrow">
+                <span className="top"><b>{x.title}</b><span className="mu">{new Date(x.date).toLocaleDateString("pt-BR")}</span></span>
+                <span className="hbar" aria-hidden>
+                  <i style={{ width: `${(x.strengths / max) * 100}%`, background: "var(--ok)" }} />
+                  <i style={{ width: `${(x.improvements / max) * 100}%`, background: "var(--ball)" }} />
+                </span>
+                <span className="mu" style={{ fontSize: 13 }}>{x.strengths} {x.strengths === 1 ? "ponto forte" : "pontos fortes"} · {x.improvements} {x.improvements === 1 ? "oportunidade" : "oportunidades"}</span>
+              </Link>
             ))}
           </div>
-          <span><b style={{ color: "var(--ok)" }}>■</b> Pontos fortes: {S} &nbsp; <b style={{ color: "var(--ball)" }}>■</b> Oportunidades: {O}</span>
-          <span className="mu" style={{ fontSize: 13 }}>Contagem acumulada dos achados das suas análises concluídas; não é uma nota de desempenho.</span>
+          <span style={{ fontSize: 14 }}><b style={{ color: "var(--ok)" }}>■</b> Ponto forte: o que você faz bem &nbsp; <b style={{ color: "var(--ball)" }}>■</b> Oportunidade: o que dá para melhorar</span>
+          <span className="mu" style={{ fontSize: 13 }}>Total nas suas análises: {S} pontos fortes e {O} oportunidades. É uma contagem de observações da IA, não uma nota de desempenho.</span>
         </>
       ) : <span className="mu">Conclua uma análise para ver o painel acumulado.</span>}
     </section>
