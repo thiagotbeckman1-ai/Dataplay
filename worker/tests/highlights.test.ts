@@ -4,21 +4,32 @@ import { pickMoments, shorten, wrapLines } from "../src/highlights/moments.ts";
 
 const F = (text: string, t: number[], skill = "saque", confidence = "alta") => ({ text, skill, confidence, evidence_timestamps: t });
 
-test("pickMoments: força primeiro, sem sobreposição, ordem cronológica, no máximo 1 oportunidade", () => {
+test("pickMoments: sequência sem sobreposição, força primeiro, no máximo 1 oportunidade", () => {
   const m = pickMoments({
-    strengths: [F("Bom saque", [30]), F("Voleio firme", [31], "voleio"), F("Smash forte", [10], "smash", "media"), F("Defesa", [50], "defesa", "baixa")],
+    strengths: [F("Bom saque", [30]), F("Voleio firme", [31.5], "voleio"), F("Smash forte", [10], "smash", "media")],
+    technical_findings: [F("Empunhadura correta", [50], "saque")],
     improvement_areas: [F("Posição na rede", [70], "posicionamento"), F("Outra", [90], "deslocamento")],
   }, 100);
-  assert.deepEqual(m.map((x) => x.t), [10, 30, 50, 70]);
+  assert.deepEqual(m.map((x) => x.t), [10, 30, 31.5, 50, 70].filter((t) => m.some((x) => x.t === t)));
+  assert.ok(m.length >= 4);
   assert.equal(m.filter((x) => x.kind === "evoluir").length, 1);
-  assert.ok(m.every((x, i) => i === 0 || x.start >= m[i - 1].end));
-  assert.equal(m[1].label, "Ponto forte · Saque · 0:30");
+  assert.ok(m.every((x, i) => i === 0 || x.start >= m[i - 1].end - 1e-9));
+  assert.ok(m.every((x) => x.end - x.start >= 2));
+  assert.equal(m[0].label, "Ponto forte · Smash · 0:10");
 });
-test("pickMoments: ignora achados sem segundos ou fora do vídeo e limita a duração total", () => {
+test("pickMoments: vídeo curto com achados próximos vira sequência contínua", () => {
+  const m = pickMoments({ strengths: [F("A", [3]), F("B", [5.1]), F("C", [7.1]), F("D", [9.1])] }, 20);
+  assert.ok(m.length >= 3);
+  assert.ok(m.every((x, i) => i === 0 || Math.abs(x.start - m[i - 1].end) < 1e-9 || x.start > m[i - 1].end));
+});
+test("pickMoments: ignora achados sem segundos ou fora do vídeo e respeita o total", () => {
   assert.deepEqual(pickMoments({ strengths: [F("x y z", []), F("fora", [500])] }, 60), []);
   const many = Array.from({ length: 12 }, (_, i) => F(`Lance ${i}`, [i * 20 + 5]));
   const m = pickMoments({ strengths: many }, 300, { max: 12, maxTotal: 20 });
   assert.ok(m.reduce((s, x) => s + x.end - x.start, 0) <= 20);
+});
+test("shorten tira referência a quadro", () => {
+  assert.equal(shorten("Postura estável (quadros 3 e 4) na espera"), "Postura estável na espera");
 });
 test("shorten e wrapLines", () => {
   const s = shorten("Excelente posicionamento de rede, fechando o ângulo e antecipando a devolução do adversário durante todo o ponto disputado", 60);

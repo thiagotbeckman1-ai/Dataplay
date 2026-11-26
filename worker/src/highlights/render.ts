@@ -28,7 +28,7 @@ const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
 export function fitSize(w: number, h: number) { const s = Math.min(W / w, H / h); return { fw: even(w * s), fh: even(h * s) }; }
 
 const ENC = ["-threads", "2", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p", "-r", String(FPS), "-c:a", "aac", "-b:a", "128k", "-ar", "44100", "-ac", "2"];
-const color = (m: Moment) => (m.kind === "forte" ? "0x4ade80" : "0xfbbf24");
+const color = (m: Moment) => ({ forte: "0x4ade80", evoluir: "0xfbbf24", tecnica: "0x60a5fa", tatica: "0xa78bfa" } as Record<string, string>)[m.kind] ?? "0xffffff";
 
 /** Um trecho vertical 1080x1920: fundo desfocado, vídeo no centro (com desfoque seletivo), legenda da análise e marca DataPlay. */
 export async function renderClip(src: string, out: string, m: Moment, dims: { w: number; h: number }, mask: MaskInput | null, audio: boolean, dir: string, cfg: RenderCfg, idx: number) {

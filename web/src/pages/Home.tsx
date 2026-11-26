@@ -2,6 +2,8 @@ import { Link, useSearchParams } from "react-router-dom";
 import { lazy, Suspense } from "react";
 import { useCredits, useFindingCounts, useIsAdmin, useJobs, usePlan, useProfile } from "../lib/queries";
 import { PushToggle } from "./Notifications";
+import { SkillRadar } from "../components/SkillRadar";
+import { skillRows } from "../lib/skills";
 import { STATUS_LABEL } from "../lib/status";
 
 export function Dashboard() {
@@ -11,9 +13,8 @@ export function Dashboard() {
   const running = (jobs.data ?? []).filter((j) => ["awaiting_upload", "queued", "processing"].includes(j.status)).length;
   const failed = (jobs.data ?? []).filter((j) => j.status === "failed").length;
   const S = d.reduce((a, x) => a + x.strengths, 0), O = d.reduce((a, x) => a + x.improvements, 0);
-  const max = Math.max(1, ...d.map((x) => x.strengths + x.improvements));
   return (
-    <section className="card" aria-label="Painel">
+    <section className="card" aria-label="Painel" style={{ minWidth: 0, overflow: "hidden" }}>
       <h2>Seu painel</h2>
       <div className="stats">
         <div><b>{d.length}</b><span className="mu">concluídas</span></div>
@@ -22,20 +23,8 @@ export function Dashboard() {
       </div>
       {d.length ? (
         <>
-          <b>O que a IA encontrou em cada vídeo</b>
-          <div style={{ display: "grid", gap: 12 }}>
-            {[...d].reverse().slice(0, 6).map((x) => (
-              <Link key={x.id} to={`/analysis/${x.job}`} className="hrow">
-                <span className="top"><b>{x.title}</b><span className="mu">{new Date(x.date).toLocaleDateString("pt-BR")}</span></span>
-                <span className="hbar" aria-hidden>
-                  <i style={{ width: `${(x.strengths / max) * 100}%`, background: "var(--ok)" }} />
-                  <i style={{ width: `${(x.improvements / max) * 100}%`, background: "var(--ball)" }} />
-                </span>
-                <span className="mu" style={{ fontSize: 13 }}>{x.strengths} {x.strengths === 1 ? "ponto forte" : "pontos fortes"} · {x.improvements} {x.improvements === 1 ? "oportunidade" : "oportunidades"}</span>
-              </Link>
-            ))}
-          </div>
-          <span style={{ fontSize: 14 }}><b style={{ color: "var(--ok)" }}>■</b> Ponto forte: o que você faz bem &nbsp; <b style={{ color: "var(--ball)" }}>■</b> Oportunidade: o que dá para melhorar</span>
+          <b>Suas habilidades nas {d.length} análises</b>
+          <SkillRadar rows={skillRows(d.flatMap((x) => x.sList), d.flatMap((x) => x.iList))} />
           <span className="mu" style={{ fontSize: 13 }}>Total nas suas análises: {S} pontos fortes e {O} oportunidades. É uma contagem de observações da IA, não uma nota de desempenho.</span>
         </>
       ) : <span className="mu">Conclua uma análise para ver o painel acumulado.</span>}

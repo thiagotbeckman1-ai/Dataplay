@@ -35,6 +35,7 @@ export const useFindingCounts = () => useQuery({
       id: r.id as string, job: r.analysis_job_id as string, title: (r.analysis_jobs?.title ?? "Análise") as string, date: r.created_at as string,
       strengths: Array.isArray(r.strengths) ? r.strengths.length : 0,
       improvements: Array.isArray(r.improvement_areas) ? r.improvement_areas.length : 0,
+      sList: (Array.isArray(r.strengths) ? r.strengths : []) as unknown[], iList: (Array.isArray(r.improvement_areas) ? r.improvement_areas : []) as unknown[],
     }));
   },
 });

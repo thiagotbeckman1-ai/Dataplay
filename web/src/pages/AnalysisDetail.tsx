@@ -3,7 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
 import HeatMap, { type HeatData } from "../components/HeatMap";
 import { STATUS_LABEL } from "../lib/status";
-import { SkillSummary } from "../components/SkillSummary";
+import { SkillRadar } from "../components/SkillRadar";
+import { skillRows } from "../lib/skills";
 import { HighlightCard } from "../components/HighlightCard";
 
 const ACTIVE = ["awaiting_upload", "queued", "processing"];
@@ -67,7 +68,7 @@ export default function AnalysisDetail() {
           <section className="card">
             <h2>Resumo</h2>
             {rs.summary && <span>{rs.summary}</span>}
-            <SkillSummary strengths={rs.strengths} improvements={rs.improvement_areas} />
+            <SkillRadar rows={skillRows(rs.strengths, rs.improvement_areas)} />
           </section>
           <details className="card more">
             <summary style={{ cursor: "pointer", fontWeight: 600 }}>Ver análise completa, com os segundos apontados</summary>
