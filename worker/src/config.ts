@@ -17,7 +17,7 @@ export function loadConfig(env = process.env) {
     workerId: env.WORKER_ID ?? `worker-${process.pid}`,
     maxFrames: num("MAX_FRAMES", 12), frameWidth: num("FRAME_WIDTH", 768),
     maxVideoBytes: num("MAX_VIDEO_BYTES", 600 * 1024 * 1024),
-    tracking: { modelPath: env.PERSON_MODEL_PATH || undefined, fps: num("TRACK_FPS", 5), maxSeconds: num("TRACK_MAX_SECONDS", 300), minScore: Number(env.TRACK_MIN_SCORE ?? 0.35) },
+    tracking: { modelPath: env.PERSON_MODEL_PATH || undefined, format: env.PERSON_MODEL_FORMAT || "yolox", fps: num("TRACK_FPS", 5), maxSeconds: num("TRACK_MAX_SECONDS", 300), minScore: Number(env.TRACK_MIN_SCORE ?? 0.35) },
     pollMs: num("POLL_MS", 5000), maxAttempts: num("MAX_ATTEMPTS", 3), staleSeconds: num("STALE_SECONDS", 900),
   };
 }

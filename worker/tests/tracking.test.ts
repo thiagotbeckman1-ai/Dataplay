@@ -86,7 +86,7 @@ test("movimento ignora saltos impossíveis (troca de identidade) e lacunas", () 
 });
 test("poucos pontos não geram métricas", () => assert.equal(computeMovement([{ t: 0, x: 1, y: 1 }], 10, FPS), null));
 
-import { parseYoloOutput, letterbox, toDet, nms } from "../src/detector.ts";
+import { parseYoloxOutput, parseYoloOutput, letterbox, toDet, nms } from "../src/detector.ts";
 import { buildMetrics } from "../src/metrics.ts";
 
 test("parser YOLO: layouts [1,84,N] e [1,N,84] dão as mesmas pessoas; ignora classes baixas e aplica NMS", () => {
@@ -112,4 +112,16 @@ test("métricas com movimento: calculadas e mapa de calor com dados; sem movimen
   assert.equal(m.court_heatmap.status, "calculated");
   assert.equal((m.court_heatmap as { data: { rows: number } }).data.rows, 32);
   assert.equal(buildMetrics({ durationSeconds: 60, framesAnalyzed: 12, movementReason: "x" }).court_heatmap.status, "unavailable");
+});
+
+test("parseYoloxOutput decodifica grade e passo (pessoa = classe 0, nota = objectness × classe)", () => {
+  const size = 64, n = 8 * 8 + 4 * 4 + 2 * 2, na = 85, d = new Float32Array(n * na);
+  // ponto da grade 8 px, célula (3,2): centro = (3+0.5)*8 = 28, (2+0.25)*8 = 18; largura exp(ln 2)*8 = 16
+  const i = 2 * 8 + 3, o = i * na; d[o] = 0.5; d[o + 1] = 0.25; d[o + 2] = Math.log(2); d[o + 3] = Math.log(4); d[o + 4] = 0.9; d[o + 5] = 0.8;
+  const j = 5 * na; d[j + 4] = 0.9; d[j + 6] = 0.99; // outra classe (não é pessoa): ignorada
+  const r = parseYoloxOutput(d, [1, n, na], size, 0.35);
+  assert.equal(r.length, 1);
+  assert.deepEqual([r[0].x1, r[0].y1, r[0].x2, r[0].y2].map((v) => Math.round(v * 100) / 100), [20, 2, 36, 34]);
+  assert.ok(Math.abs(r[0].score - 0.72) < 1e-6);
+  assert.deepEqual(parseYoloxOutput(d, [1, 10, na], size, 0.35), []); // tamanho incompatível
 });

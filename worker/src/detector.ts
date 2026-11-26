@@ -67,21 +67,44 @@ export function parseYoloOutput(data: ArrayLike<number>, dims: readonly number[]
   return nms(out);
 }
 
+/**
+ * Interpreta a saída do YOLOX (Apache-2.0): [1, N, 85] = (cx, cy, w, h, objectness, 80 classes), ainda SEM decodificar.
+ * Para cada ponto da grade (passos 8, 16 e 32): cx = (x + gx) * passo, w = exp(w) * passo. Pessoa = classe 0; nota = objectness * classe.
+ */
+export function parseYoloxOutput(data: ArrayLike<number>, dims: readonly number[], size: number, minScore: number): RawBox[] {
+  if (dims.length !== 3 || dims[2] < 6) return [];
+  const [, n, na] = dims;
+  const cells: [number, number, number][] = []; // [gx, gy, passo]
+  for (const stride of [8, 16, 32]) { const g = Math.floor(size / stride); for (let y = 0; y < g; y++) for (let x = 0; x < g; x++) cells.push([x, y, stride]); }
+  if (cells.length !== n) return [];
+  const out: RawBox[] = [];
+  for (let i = 0; i < n; i++) {
+    const o = i * na, score = data[o + 4] * data[o + 5];
+    if (score < minScore) continue;
+    const [gx, gy, st] = cells[i];
+    const cx = (data[o] + gx) * st, cy = (data[o + 1] + gy) * st, w = Math.exp(data[o + 2]) * st, h = Math.exp(data[o + 3]) * st;
+    out.push({ x1: cx - w / 2, y1: cy - h / 2, x2: cx + w / 2, y2: cy + h / 2, score });
+  }
+  return nms(out);
+}
+
 /** Carrega o modelo ONNX. Devolve null se não houver modelo/biblioteca (o rastreamento fica "indisponível"). */
-export async function loadDetector(modelPath: string | undefined, minScore: number, size = 640): Promise<PersonDetector | null> {
+export async function loadDetector(modelPath: string | undefined, minScore: number, size = 640, format?: string): Promise<PersonDetector | null> {
   if (!modelPath) return null;
   let ort: any;
   try { const name = "onnxruntime-node"; ort = await import(name); } catch { return null; }
   const session = await ort.InferenceSession.create(modelPath);
   const input = session.inputNames[0], output = session.outputNames[0];
+  const yolox = (format ?? "yolox") === "yolox"; // YOLOX: entrada BGR 0..255; YOLOv8: RGB 0..1
   return {
     size,
     async detect(rgb) {
       const plane = size * size, t = new Float32Array(3 * plane);
-      for (let i = 0; i < plane; i++) { t[i] = rgb[i * 3] / 255; t[plane + i] = rgb[i * 3 + 1] / 255; t[2 * plane + i] = rgb[i * 3 + 2] / 255; }
+      if (yolox) for (let i = 0; i < plane; i++) { t[i] = rgb[i * 3 + 2]; t[plane + i] = rgb[i * 3 + 1]; t[2 * plane + i] = rgb[i * 3]; }
+      else for (let i = 0; i < plane; i++) { t[i] = rgb[i * 3] / 255; t[plane + i] = rgb[i * 3 + 1] / 255; t[2 * plane + i] = rgb[i * 3 + 2] / 255; }
       const res = await session.run({ [input]: new ort.Tensor("float32", t, [1, 3, size, size]) });
       const o = res[output];
-      return parseYoloOutput(o.data as Float32Array, o.dims, minScore);
+      return yolox ? parseYoloxOutput(o.data as Float32Array, o.dims, size, minScore) : parseYoloOutput(o.data as Float32Array, o.dims, minScore);
     },
   };
 }

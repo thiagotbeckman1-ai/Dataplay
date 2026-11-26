@@ -4,14 +4,14 @@ import { computeMovement, movementSummary, type Movement } from "./movement.ts";
 import { probeSize, sampleRaw } from "./sampler.ts";
 import { trackUser, type Sample } from "./tracker.ts";
 
-export type MeasureCfg = { modelPath?: string; fps: number; maxSeconds: number; minScore: number };
+export type MeasureCfg = { modelPath?: string; format?: string; fps: number; maxSeconds: number; minScore: number };
 export type MeasureResult =
   | { ok: true; movement: Movement; summary: string; fps: number; analyzedSeconds: number }
   | { ok: false; reason: string };
 
 let cached: { path: string; det: PersonDetector | null } | null = null;
 async function detector(cfg: MeasureCfg) {
-  if (!cached || cached.path !== (cfg.modelPath ?? "")) cached = { path: cfg.modelPath ?? "", det: await loadDetector(cfg.modelPath, cfg.minScore) };
+  if (!cached || cached.path !== (cfg.modelPath ?? "")) cached = { path: cfg.modelPath ?? "", det: await loadDetector(cfg.modelPath, cfg.minScore, 640, cfg.format) };
   return cached.det;
 }
 

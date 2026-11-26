@@ -15,7 +15,7 @@ export async function detectOthers(file: string, rawTracking: unknown, cfg: Meas
     if (!tracking?.corners) return { ok: false, reason: "sem marcação dos cantos da quadra" };
     const H = courtHomography(tracking.corners);
     if (!H) return { ok: false, reason: "marcação da quadra inválida" };
-    if (!cached || cached.path !== (cfg.modelPath ?? "")) cached = { path: cfg.modelPath ?? "", det: await loadDetector(cfg.modelPath, cfg.minScore) };
+    if (!cached || cached.path !== (cfg.modelPath ?? "")) cached = { path: cfg.modelPath ?? "", det: await loadDetector(cfg.modelPath, cfg.minScore, 640, cfg.format) };
     const det = cached.det;
     if (!det) return { ok: false, reason: "detector de pessoas não configurado" };
     const { w, h } = await probeSize(file);
