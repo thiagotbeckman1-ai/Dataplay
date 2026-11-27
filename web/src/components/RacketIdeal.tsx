@@ -12,10 +12,14 @@ export default function RacketIdeal() {
   if (!p) return null;
   const rows = skillRows((hist.data ?? []).flatMap((a) => (Array.isArray(a.strengths) ? a.strengths : [])), (hist.data ?? []).flatMap((a) => (Array.isArray(a.improvements) ? a.improvements : [])));
   const nets = (hist.data ?? []).map((a) => zoneShares(a.heat)?.depth.rede).filter((x): x is number => typeof x === "number");
+  const avgNet = nets.length ? nets.reduce((a, b) => a + b, 0) / nets.length : null;
+  const LV = ["iniciante", "intermediario", "avancado"] as const, FROM_COMP: Record<string, (typeof LV)[number]> = { recreativo: "iniciante", torneios_locais: "intermediario", competitivo: "avancado" };
+  const declared = LV.find((l) => l === p.skill_level), level = declared ?? FROM_COMP[p.competition_level as string] ?? null;
+  const style = (p.play_style as string | null) ?? (avgNet == null ? null : avgNet >= 55 ? "ofensivo" : avgNet <= 25 ? "defensivo" : null);
   const ideal = idealRacket({
-    level: (["iniciante", "intermediario", "avancado"].includes(p.skill_level as string) ? p.skill_level : null) as "iniciante" | "intermediario" | "avancado" | null,
-    style: p.play_style as string | null, injuries: p.health_consent_at ? ((p.injuries as string[]) ?? []) : [],
-    skills: rows, analyses: hist.data?.length ?? 0, netShare: nets.length ? nets.reduce((a, b) => a + b, 0) / nets.length : null,
+    level, levelDeduced: !declared && !!level, style, styleDeduced: !p.play_style && !!style,
+    injuries: p.health_consent_at ? ((p.injuries as string[]) ?? []) : [],
+    skills: rows, analyses: hist.data?.length ?? 0, netShare: avgNet,
   });
   if (!ideal) return <section className="card"><h2>Raquete ideal para você</h2><span className="mu">Informe seu nível de jogo no Perfil para ver as características ideais.</span></section>;
   return (

@@ -6,6 +6,7 @@ import { useAnalysisHistory, useGoals } from "../lib/queries";
 import { GOAL_LABEL, goalProgress, share, skillEvolution, type Goal, type Trend } from "../lib/evolution";
 import { RADAR_SKILLS, SKILL_LABEL, skillRows } from "../lib/skills";
 import { zoneShares } from "../lib/zones";
+import SuggestedGoal from "../components/SuggestedGoal";
 
 const TREND: Record<Trend, [string, string]> = { melhorou: ["Melhorou", "var(--ok, #4ade80)"], piorou: ["Atenção", "var(--danger)"], estavel: ["Estável", "var(--muted)"], poucos_dados: ["Poucos dados", "var(--muted)"] };
 const fmt = (d: string) => new Date(d).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
@@ -93,6 +94,7 @@ export default function Evolution() {
       <h1>Evolução</h1>
       {hist.isLoading && <span className="mu">Carregando…</span>}
       {data.length < 2 && !hist.isLoading && <div className="card mu">Com 2 ou mais análises concluídas, mostramos aqui como você evoluiu. Para comparar de verdade, filme o mesmo tipo de situação (ex.: o mesmo treino de saque) em cada vídeo.</div>}
+      <SuggestedGoal />
       {ev.length > 0 && (
         <section className="card">
           <h2>Por habilidade</h2>

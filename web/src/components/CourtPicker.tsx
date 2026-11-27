@@ -26,7 +26,7 @@ export default function CourtPicker({ videoRef, onChange, disabled }: { videoRef
 
   const capture = () => {
     const v = videoRef.current;
-    if (!v || !v.videoWidth) return setError("Aguarde o vídeo carregar e tente de novo.");
+    if (!v || !v.videoWidth) return setError("Dê play no vídeo por um instante, pause e tente de novo.");
     v.pause();
     const w = Math.min(960, v.videoWidth), h = Math.round((w / v.videoWidth) * v.videoHeight);
     const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
@@ -49,7 +49,7 @@ export default function CourtPicker({ videoRef, onChange, disabled }: { videoRef
   const stopCorners = () => { setCornerMode(false); setCorners([]); setError(""); if (player && frame) emit(player, [], frame.time); };
   const reset = () => { setFrame(null); setPlayer(null); setCorners([]); setCornerMode(false); setError(""); onChange(null); };
 
-  const instruction = !frame ? "Pause o vídeo num momento em que você apareça e toque em “Marcar jogador”."
+  const instruction = !frame ? "Dê play no vídeo, pause num momento em que você apareça e toque em “Marcar jogador”."
     : cornerMode ? (corners.length < 4 ? `Quadra inteira, canto ${corners.length + 1} de 4: toque no ${LABELS[corners.length]}.` : "Cantos marcados. O relatório terá mapa de calor e distância.")
     : !player ? "Toque em você, no meio do seu corpo." : "Jogador marcado. Toque de novo para corrigir, ou adicione o mapa de calor.";
   const ready = !!player && !error;

@@ -1,4 +1,5 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
+import SuggestedGoal from "../components/SuggestedGoal";
 import ZoneBars from "../components/ZoneBars";
 import DeleteAnalysis from "../components/DeleteAnalysis";
 import { useQuery } from "@tanstack/react-query";
@@ -80,6 +81,7 @@ export default function AnalysisDetail() {
             <Section title="Técnica" items={rs.technical_findings} bare />
             <Section title="Decisões táticas" items={rs.tactical_findings} bare />
             <Section title="Exercícios recomendados" items={rs.exercises} bare />
+            <SuggestedGoal onlyJob={j.id} />
             <Link to="/training" className="btn ghost" style={{ textAlign: "center" }}>Montar meu plano de treino com estes exercícios</Link>
           </details>
           <HighlightCard analysisId={j.id} title={j.title} hasCorners={!!(j.tracking as { corners?: unknown } | null)?.corners} />

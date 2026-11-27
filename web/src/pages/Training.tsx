@@ -7,14 +7,16 @@ import { sessionsInWeek, streakWeeks } from "../lib/training";
 
 function Create() {
   const qc = useQueryClient(), ex = useLatestExercises();
-  const [pick, setPick] = useState<Set<number>>(new Set()), [perWeek, setPerWeek] = useState(3), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
+  const [custom, setCustom] = useState(false), [pick, setPick] = useState<Set<number>>(new Set()), [perWeek, setPerWeek] = useState(2), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
   const items = ex.data?.items ?? [];
+  const chosen = custom ? pick : new Set([0, 1, 2].filter((i) => i < items.length)); // padrão: os 3 primeiros, 2 treinos por semana
   const toggle = (i: number) => setPick((s) => { const n = new Set(s); if (n.has(i)) n.delete(i); else if (n.size < 6) n.add(i); return n; });
+  const customize = () => { setPick(new Set(chosen)); setCustom(true); };
   const create = async () => {
     setBusy(true); setErr("");
     const { data: u } = await supabase.auth.getUser();
-    const chosen = [...pick].sort().map((i, k) => ({ id: `e${k + 1}`, text: items[i].slice(0, 300) }));
-    const { error } = await supabase.from("training_plans").insert({ user_id: u.user!.id, source_job: ex.data?.job ?? null, title: "Meu plano de treino", sessions_per_week: perWeek, items: chosen });
+    const rows = [...chosen].sort().map((i, k) => ({ id: `e${k + 1}`, text: items[i].slice(0, 300) }));
+    const { error } = await supabase.from("training_plans").insert({ user_id: u.user!.id, source_job: ex.data?.job ?? null, title: "Meu plano de treino", sessions_per_week: perWeek, items: rows });
     setBusy(false);
     if (error) setErr("Não foi possível criar o plano."); else qc.invalidateQueries({ queryKey: ["training-plan"] });
   };
@@ -22,14 +24,18 @@ function Create() {
   if (!items.length) return <div className="card">Para montar um plano, conclua uma análise: os exercícios sugeridos pela IA aparecem aqui. <Link to="/new">Analisar um vídeo</Link></div>;
   return (
     <section className="card">
-      <h2>Monte seu plano</h2>
-      <span className="mu">Escolha até 6 exercícios sugeridos na sua última análise.</span>
-      {items.map((t, i) => (
-        <label key={i} className="check"><input type="checkbox" checked={pick.has(i)} onChange={() => toggle(i)} /><span>{t}</span></label>
-      ))}
-      <label>Treinos por semana<select value={perWeek} onChange={(e) => setPerWeek(Number(e.target.value))}>{[1, 2, 3, 4, 5, 6, 7].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
+      <h2>{custom ? "Monte seu plano" : "Plano sugerido para você"}</h2>
+      {!custom && <span className="mu">Com base na sua última análise: {chosen.size} exercícios, {perWeek} treinos por semana.</span>}
+      {custom && <span className="mu">Escolha até 6 exercícios sugeridos na sua última análise.</span>}
+      {custom
+        ? items.map((t, i) => <label key={i} className="check"><input type="checkbox" checked={pick.has(i)} onChange={() => toggle(i)} /><span>{t}</span></label>)
+        : <ul style={{ margin: 0, paddingLeft: 18 }}>{[...chosen].map((i) => <li key={i}>{items[i]}</li>)}</ul>}
+      {custom && <label>Treinos por semana<select value={perWeek} onChange={(e) => setPerWeek(Number(e.target.value))}>{[1, 2, 3, 4, 5, 6, 7].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>}
       {err && <span className="er" role="alert">{err}</span>}
-      <button type="button" className="btn" disabled={!pick.size || busy} onClick={create}>Criar plano</button>
+      <div className="grid2">
+        <button type="button" className="btn" disabled={!chosen.size || busy} onClick={create}>{custom ? "Criar plano" : "Começar este plano"}</button>
+        {!custom && <button type="button" className="btn ghost" onClick={customize}>Mudar</button>}
+      </div>
     </section>
   );
 }

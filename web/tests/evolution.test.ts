@@ -77,3 +77,19 @@ test("treino: semana começa na segunda, 1 sessão por dia, sequência de semana
   assert.equal(streakWeeks(done, 3, new Date(2026, 10, 27)), 0);
   assert.equal(streakWeeks([d(17), d(19)], 2, new Date(2026, 10, 25)), 1); // semana atual em andamento não quebra
 });
+
+import { suggestGoal } from "../src/lib/evolution.ts";
+import { nextAnalysisTitle } from "../src/lib/titles.ts";
+test("suggestGoal: habilidade com mais oportunidades, meta realista, sem repetir meta aberta", () => {
+  const an = [A(1, [{ skill: "smash", text: "s" }], [{ skill: "defesa", text: "a" }, { skill: "defesa", text: "b" }, { skill: "voleio", text: "v" }])];
+  const s = suggestGoal(an, [])!;
+  assert.deepEqual([s.skill, s.baseline, s.target], ["defesa", 0, 60]);
+  assert.equal(suggestGoal(an, [{ kind: "skill_share", skill: "defesa", achieved_at: null }])!.skill, "voleio");
+  assert.equal(suggestGoal([], []), null);
+  assert.equal(suggestGoal([A(1, [{ skill: "smash", text: "s" }], [])], []), null);
+});
+test("nextAnalysisTitle continua a numeração sem repetir", () => {
+  assert.equal(nextAnalysisTitle([]), "Análise 1");
+  assert.equal(nextAnalysisTitle(["Análise 1", "Análise 3", "Jogo 1"]), "Análise 4");
+  assert.equal(nextAnalysisTitle(["Jogo 1", "Jogo 2"]), "Análise 3");
+});

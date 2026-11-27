@@ -46,3 +46,18 @@ export function goalProgress(g: Goal, current: number | null): GoalProgress {
   const done = atMost ? base - current : current - base;
   return { current, achieved, pct: achieved ? 100 : Math.max(0, Math.min(99, Math.round((done / span) * 100))) };
 }
+
+export type GoalSuggestion = { skill: string; label: string; baseline: number; target: number };
+/** Meta sugerida a partir da análise mais recente: a habilidade com mais oportunidades (e menor parcela de pontos fortes), com meta realista. */
+export function suggestGoal(analyses: AnalysisSkills[], goals: Pick<Goal, "kind" | "skill" | "achieved_at">[]): GoalSuggestion | null {
+  const last = [...analyses].sort((a, b) => a.date.localeCompare(b.date)).pop();
+  if (!last) return null;
+  const open = new Set(goals.filter((g) => g.kind === "skill_share" && !g.achieved_at).map((g) => g.skill));
+  const c = skillRows(last.strengths, last.improvements)
+    .filter((r) => r.improvements >= 1 && !open.has(r.skill) && (share(r.strengths, r.improvements) ?? 0) < 60)
+    .sort((a, b) => b.improvements - a.improvements || (share(a.strengths, a.improvements) ?? 0) - (share(b.strengths, b.improvements) ?? 0))[0];
+  if (!c) return null;
+  const baseline = share(c.strengths, c.improvements) ?? 0;
+  const target = Math.min(80, Math.max(60, Math.round((baseline + 25) / 5) * 5));
+  return { skill: c.skill, label: c.label, baseline, target };
+}

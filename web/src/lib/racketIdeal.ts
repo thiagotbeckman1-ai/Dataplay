@@ -9,6 +9,8 @@ export type IdealInput = {
   skills?: { skill: string; strengths: number; improvements: number }[]; // somadas de todas as análises
   analyses?: number;
   netShare?: number | null;                  // % do tempo na zona da rede, média das análises com mapa de calor
+  levelDeduced?: boolean;                    // nível vindo do perfil de competição, não informado
+  styleDeduced?: boolean;                    // estilo vindo do tempo na rede, não informado
 };
 export type Ideal = {
   shape: Shape; balance: Balance; weight: Weight;
@@ -37,8 +39,8 @@ export function idealRacket(i: IdealInput): Ideal | null {
   const why = (text: string, basis: "perfil" | "analises" = "perfil") => reasons.push({ text, basis });
 
   why(i.level === "iniciante" ? "No começo, ponto ideal maior e equilíbrio baixo ajudam a ganhar consistência." : i.level === "intermediario" ? "No nível intermediário, o formato gota equilibra controle e potência." : "No nível avançado, quem já controla a bola costuma buscar mais potência.");
-  if (i.style === "ofensivo" && shape !== "diamante" && i.level !== "iniciante") { shape = "diamante"; balance = balance === "baixo" ? "medio" : balance; why("Seu estilo ofensivo combina com mais potência."); }
-  if (i.style === "defensivo") { if (shape === "diamante") shape = "gota"; if (balance === "alto") balance = "medio"; features.push("Mais controle"); why("Seu estilo defensivo combina com mais controle."); }
+  if (i.style === "ofensivo" && shape !== "diamante" && i.level !== "iniciante") { shape = "diamante"; balance = balance === "baixo" ? "medio" : balance; why(i.styleDeduced ? "Pelos seus vídeos você joga mais perto da rede, um estilo ofensivo: combina com mais potência." : "Seu estilo ofensivo combina com mais potência."); }
+  if (i.style === "defensivo") { if (shape === "diamante") shape = "gota"; if (balance === "alto") balance = "medio"; features.push("Mais controle"); why(i.styleDeduced ? "Pelos seus vídeos você joga mais atrás, um estilo defensivo: combina com mais controle." : "Seu estilo defensivo combina com mais controle."); }
 
   const n = i.analyses ?? 0;
   if (n > 0) {
@@ -64,7 +66,7 @@ export function idealRacket(i: IdealInput): Ideal | null {
   const uniq = [...new Set(features)];
   return {
     shape, balance, weight, features: uniq, reasons, caution,
-    basis: n > 0 ? `Seu perfil + ${n} análise${n > 1 ? "s" : ""} de vídeo` : "Seu perfil. Envie vídeos para refinar.",
+    basis: (n > 0 ? `Seu perfil + ${n} análise${n > 1 ? "s" : ""} de vídeo` : "Seu perfil. Envie vídeos para refinar.") + (i.levelDeduced ? " Nível deduzido do seu perfil de competição." : ""),
     confidence: n >= 2 ? "media" : "baixa",
   };
 }

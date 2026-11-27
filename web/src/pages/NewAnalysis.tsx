@@ -4,13 +4,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { callFunction, ERROR_TEXT, uploadFile, videoDuration } from "../lib/api";
 import CourtPicker from "../components/CourtPicker";
 import type { Tracking } from "../lib/court";
-import { useAnalysisCost, useCredits, usePlan } from "../lib/queries";
+import { useAnalysisCost, useCredits, useJobs, usePlan } from "../lib/queries";
+import { nextAnalysisTitle } from "../lib/titles";
 
 const MIME = ["video/mp4", "video/quicktime", "video/x-m4v"];
 
 export default function NewAnalysis() {
   const nav = useNavigate(), qc = useQueryClient();
-  const cost = useAnalysisCost("full"), credits = useCredits(), plan = usePlan();
+  const cost = useAnalysisCost("full"), credits = useCredits(), plan = usePlan(), jobs = useJobs();
   const [file, setFile] = useState<File | null>(null), [url, setUrl] = useState<string | null>(null);
   const [seconds, setSeconds] = useState<number | null>(null), [title, setTitle] = useState("");
   const [progress, setProgress] = useState<number | null>(null), [busy, setBusy] = useState(false);
@@ -33,7 +34,7 @@ export default function NewAnalysis() {
     if (limitSec && d && d > limitSec) return setError(`Vídeo longo demais. O limite do seu plano é ${Math.round(limitSec / 60)} min.`);
     if (url) URL.revokeObjectURL(url);
     setFile(f); setTracking(null); setSeconds(d); setUrl(URL.createObjectURL(f));
-    if (!title) setTitle(f.name.replace(/\.[^.]+$/, "").slice(0, 60));
+    if (!title) setTitle(nextAnalysisTitle((jobs.data ?? []).map((x) => x.title)));
   };
 
   const run = async () => {
@@ -75,12 +76,17 @@ export default function NewAnalysis() {
       {file && url && (
         <>
           <section className="card">
-            <video ref={videoRef} src={url} controls playsInline preload="metadata" />
+            <video ref={videoRef} src={`${url}#t=0.1`} controls playsInline preload="auto" muted onLoadedMetadata={(e) => { if (e.currentTarget.currentTime === 0) e.currentTarget.currentTime = 0.1; }} />
             <label>Nome da análise<input value={title} maxLength={60} disabled={busy} onChange={(e) => setTitle(e.target.value)} /></label>
           </section>
           <section className="card">
-            <h2>2. Marque você</h2>
-            <span className="mu">Com 4 jogadores em quadra, um toque em você mostra à IA qual jogador analisar. Para gerar o mapa de calor e a distância percorrida, toque também nos 4 cantos da quadra inteira (os dois lados da rede); funciona melhor com a câmera parada. Só coordenadas são enviadas.</span>
+            <h2>2. Marque você e a quadra</h2>
+            <ol style={{ margin: 0, paddingLeft: 20, display: "grid", gap: 4 }}>
+              <li>No vídeo acima, toque em <b>▶</b> e depois em <b>⏸</b> num momento em que você e a quadra inteira aparecem. A imagem para marcar vem do próprio vídeo, por isso ele precisa tocar um pouco.</li>
+              <li>Toque em <b>Marcar jogador</b> e depois em você, no meio do corpo.</li>
+              <li>Toque em <b>+ Mapa de calor</b> e nos 4 cantos da quadra inteira, dos dois lados da rede. Com isso o relatório mostra por onde você andou.</li>
+            </ol>
+            <span className="mu">Com 4 jogadores em quadra, a marca em você mostra à IA qual jogador analisar. Só coordenadas são enviadas.</span>
             <CourtPicker videoRef={videoRef} onChange={setTracking} disabled={busy} />
           </section>
           <section className="card">
