@@ -1,3 +1,4 @@
+import { useTheme } from "./lib/theme";
 import { useEffect, useState, type ReactNode } from "react";
 import { Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "./lib/auth";
@@ -29,6 +30,7 @@ const TABS: { to: string; label: string; icon: ReactNode; end?: boolean; go?: bo
 ];
 
 function Drawer({ onClose }: { onClose: () => void }) {
+  const [theme, toggleTheme] = useTheme();
   const { data: admin } = useIsAdmin();
   const profile = useProfile();
   const nav = useNavigate();
@@ -51,6 +53,7 @@ function Drawer({ onClose }: { onClose: () => void }) {
         {link("/notifications", <Ic.Bell />, "Avisos")}
         {admin && (<><h3>Administração</h3>{link("/?tab=searchin", <Ic.User />, "Painel DataPlay")}</>)}
         <div style={{ flex: 1 }} />
+        <button onClick={toggleTheme}>{theme === "dark" ? "☀️ Tema claro" : "🌙 Tema escuro"}</button>
         <button onClick={async () => { await supabase.auth.signOut(); onClose(); nav("/login"); }}><Ic.Logout />Sair</button>
       </nav>
     </>

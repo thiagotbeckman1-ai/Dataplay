@@ -11,7 +11,7 @@ export function SkillSummary({ strengths, improvements }: { strengths: unknown; 
         {rows.map((r) => (
           <li key={r.skill} style={{ display: "grid", gridTemplateColumns: "110px 1fr auto", gap: 8, alignItems: "center", fontSize: 14 }}>
             <span>{r.label}</span>
-            <span style={{ display: "flex", height: 14, borderRadius: 7, overflow: "hidden", background: "#ffffff14" }} aria-hidden>
+            <span style={{ display: "flex", height: 14, borderRadius: 7, overflow: "hidden", background: "#80808033" }} aria-hidden>
               <i style={{ width: `${(r.strengths / max) * 100}%`, background: "#4ade80" }} />
               <i style={{ width: `${(r.improvements / max) * 100}%`, background: "#fbbf24" }} />
             </span>

@@ -7,6 +7,6 @@ export function RacketPhoto({ id, hasImage, size = 96 }: { id: string; hasImage:
     queryKey: ["racket-photo", id], enabled: hasImage, staleTime: 30 * 60_000, retry: 0,
     queryFn: async () => (await callFunction<{ url: string }>("media-url", { kind: "racket", id })).url,
   });
-  const box = { width: size, height: size, borderRadius: 12, background: "#ffffff12", flex: "none" as const, objectFit: "cover" as const };
+  const box = { width: size, height: size, borderRadius: 12, background: "#80808033", flex: "none" as const, objectFit: "cover" as const };
   return q.data ? <img src={q.data} alt="Foto da raquete" style={box} loading="lazy" /> : <div style={box} aria-hidden />;
 }

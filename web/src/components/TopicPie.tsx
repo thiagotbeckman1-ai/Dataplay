@@ -34,10 +34,10 @@ export function TopicPie({ refresh }: { refresh?: number }) {
         <svg viewBox="0 0 100 100" width={140} height={140} role="img" aria-label="Gráfico de pizza com os temas das perguntas ao treinador">
           {s.length === 1 ? <circle cx={50} cy={50} r={45} fill={s[0].color} /> : s.map((x) => {
             const [x1, y1] = pt(x.from, 45), [x2, y2] = pt(x.to, 45);
-            return <path key={x.topic} d={`M50 50 L${x1} ${y1} A45 45 0 ${x.to - x.from > 0.5 ? 1 : 0} 1 ${x2} ${y2} Z`} fill={x.color} stroke="#0b0f14" strokeWidth={0.8} />;
+            return <path key={x.topic} d={`M50 50 L${x1} ${y1} A45 45 0 ${x.to - x.from > 0.5 ? 1 : 0} 1 ${x2} ${y2} Z`} fill={x.color} style={{ stroke: "var(--surface)" }} strokeWidth={0.8} />;
           })}
-          <circle cx={50} cy={50} r={22} fill="#0b0f14" />
-          <text x={50} y={54} textAnchor="middle" fontSize={12} fill="#fff" fontWeight={700}>{asked}</text>
+          <circle cx={50} cy={50} r={22} style={{ fill: "var(--surface)" }} />
+          <text x={50} y={54} textAnchor="middle" fontSize={12} style={{ fill: "var(--ink)" }} fontWeight={700}>{asked}</text>
         </svg>
         <ul style={{ listStyle: "none", margin: 0, padding: 0, flex: 1, minWidth: 160 }}>
           {s.map((x) => (

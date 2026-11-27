@@ -23,11 +23,11 @@ export default function HeatMap({ data }: { data: HeatData }) {
       {sm.map((row, r) => row.map((v, c) => v > 0.01 && (
         <rect key={`${r}-${c}`} x={c} y={rows - 1 - r} width={1.02} height={1.02} fill={mix(v / max)} opacity={0.18 + 0.78 * Math.pow(v / max, 0.7)} />
       )))}
-      <rect x={0} y={0} width={cols} height={rows} fill="none" stroke="#9aa7bb" strokeWidth={0.15} />
-      <line x1={-0.6} x2={cols + 0.6} y1={rows / 2} y2={rows / 2} stroke="#f1f5f9" strokeWidth={0.25} strokeDasharray="0.6 0.4" />
-      <text x={cols / 2} y={-0.7} fontSize={0.9} fill="#9aa7bb" textAnchor="middle">fundo (lado oposto)</text>
-      <text x={cols + 0.5} y={rows / 2 - 0.4} fontSize={0.9} fill="#f1f5f9" textAnchor="end">rede</text>
-      <text x={cols / 2} y={rows + 1.5} fontSize={0.9} fill="#9aa7bb" textAnchor="middle">câmera</text>
+      <rect x={0} y={0} width={cols} height={rows} fill="none" style={{ stroke: "var(--muted)" }} strokeWidth={0.15} />
+      <line x1={-0.6} x2={cols + 0.6} y1={rows / 2} y2={rows / 2} style={{ stroke: "var(--ink)" }} strokeWidth={0.25} strokeDasharray="0.6 0.4" />
+      <text x={cols / 2} y={-0.7} fontSize={0.9} style={{ fill: "var(--muted)" }} textAnchor="middle">fundo (lado oposto)</text>
+      <text x={cols + 0.5} y={rows / 2 - 0.4} fontSize={0.9} style={{ fill: "var(--ink)" }} textAnchor="end">rede</text>
+      <text x={cols / 2} y={rows + 1.5} fontSize={0.9} style={{ fill: "var(--muted)" }} textAnchor="middle">câmera</text>
     </svg>
   );
 }

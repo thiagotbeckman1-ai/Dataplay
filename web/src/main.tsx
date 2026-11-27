@@ -5,7 +5,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "./lib/auth";
 import App from "./App";
 import { registerServiceWorker } from "./lib/push";
+import { applyTheme, currentTheme } from "./lib/theme";
 import "./styles.css";
+
+applyTheme(currentTheme());
 
 registerServiceWorker();
 

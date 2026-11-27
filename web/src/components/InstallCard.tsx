@@ -43,7 +43,7 @@ export default function InstallCard() {
   }, []);
 
   if (hidden) return null;
-  const install = async () => { if (!prompt) return setOpen(true); await prompt.prompt(); const r = await prompt.userChoice; if (r.outcome === "accepted") setHidden(true); setPrompt(null); };
+  const install = async () => { if (!prompt) return setOpen((o) => !o); await prompt.prompt(); const r = await prompt.userChoice; if (r.outcome === "accepted") setHidden(true); setPrompt(null); };
   const dismiss = () => { set("dp-install-dismissed", "1"); setHidden(true); };
   const guide = (o: Os) => (
     <div key={o} style={{ display: "grid", gap: 6 }}>

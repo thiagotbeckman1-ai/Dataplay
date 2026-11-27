@@ -70,7 +70,12 @@ export default function NewAnalysis() {
       <section className="card">
         <h2>1. Escolha o vídeo</h2>
         <span className="mu">MP4 ou MOV{limitMb ? `, até ${limitMb} MB` : ""}{limitSec ? ` e ${Math.round(limitSec / 60)} min` : ""}. Grave com o jogador inteiro em quadro e câmera parada. Só envie vídeos em que as pessoas filmadas autorizaram a gravação.</span>
-        <label>Arquivo de vídeo<input type="file" accept="video/mp4,video/quicktime,video/x-m4v" disabled={busy} onChange={(e) => pick(e.target.files?.[0])} /></label>
+        <label className="upload">
+          <input type="file" className="sr" accept="video/mp4,video/quicktime,video/x-m4v" disabled={busy} onChange={(e) => pick(e.target.files?.[0])} />
+          <span className="up-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14" /></svg></span>
+          <b>{file ? "Trocar o vídeo" : "Escolher vídeo da galeria"}</b>
+          <span className="mu">{file ? file.name : "Toque aqui para selecionar"}</span>
+        </label>
         {error && <span className="er" role="alert">{error}</span>}
       </section>
       {file && url && (
