@@ -4,8 +4,11 @@ import { supabase } from "../lib/supabase";
 import { useLatestSuggestions } from "../lib/queries";
 import { Dashboard } from "./Home";
 import { TopicPie } from "../components/TopicPie";
+import { canRecord, fmt, VoiceRecorder, type Recorded } from "../components/VoiceRecorder";
 
-type Msg = { role: "user" | "assistant"; content: string };
+type Msg = { role: "user" | "assistant"; content: string; audioUrl?: string; seconds?: number; pending?: boolean };
+
+const toBase64 = (b: Blob) => new Promise<string>((res, rej) => { const f = new FileReader(); f.onload = () => res(String(f.result).split(",")[1] ?? ""); f.onerror = () => rej(f.error); f.readAsDataURL(b); });
 
 export default function Coach() {
   const [convId, setConvId] = useState<string | null>(null);
@@ -27,11 +30,7 @@ export default function Coach() {
   }, []);
   useEffect(() => { bottom.current?.scrollIntoView({ block: "nearest" }); }, [msgs, sending]);
 
-  const send = async () => {
-    const q = text.trim();
-    if (!q || sending) return;
-    setSending(true); setError(""); setText("");
-    setMsgs((m) => [...m, { role: "user", content: q }]);
+  const ask = async (q: string) => {
     try {
       const r = await callFunction<{ conversationId: string; reply: string; used: number; limit: number }>("coach-chat", { conversationId: convId, message: q });
       setConvId(r.conversationId); setUsage({ used: r.used, limit: r.limit });
@@ -39,7 +38,34 @@ export default function Coach() {
     } catch (e) {
       setMsgs((m) => m.slice(0, -1)); setText(q); // devolve a mensagem ao campo
       setError(ERROR_TEXT[(e as { code?: string }).code ?? "internal"] ?? ERROR_TEXT.internal);
-    } finally { setSending(false); }
+    }
+  };
+
+  const send = async () => {
+    const q = text.trim();
+    if (!q || sending) return;
+    setSending(true); setError(""); setText("");
+    setMsgs((m) => [...m, { role: "user", content: q }]);
+    await ask(q);
+    setSending(false);
+  };
+
+  const sendAudio = async (r: Recorded) => {
+    if (sending) return;
+    setSending(true); setError("");
+    const audioUrl = URL.createObjectURL(r.blob);
+    setMsgs((m) => [...m, { role: "user", content: "Transcrevendo seu áudio…", audioUrl, seconds: r.seconds, pending: true }]);
+    let q = "";
+    try {
+      q = (await callFunction<{ text: string }>("coach-transcribe", { audio: await toBase64(r.blob), mime: r.mime })).text;
+    } catch (e) {
+      setMsgs((m) => m.slice(0, -1));
+      setError(ERROR_TEXT[(e as { code?: string }).code ?? "internal"] ?? ERROR_TEXT.internal);
+      setSending(false); return;
+    }
+    setMsgs((m) => m.map((x, i) => (i === m.length - 1 ? { ...x, content: q, pending: false } : x)));
+    await ask(q);
+    setSending(false);
   };
 
   return (
@@ -57,14 +83,16 @@ export default function Coach() {
       <section className="card chat" aria-live="polite">
         <div className="row"><h2>Conversa</h2><button className="btn ghost" style={{ minHeight: 36 }} onClick={() => { setConvId(null); setMsgs([]); setError(""); }}>Nova conversa</button></div>
         {msgs.length === 0 && <span className="mu">Pergunte sobre técnica, tática, exercícios ou os resultados das suas análises. Só falo do seu jogo com base nos seus vídeos analisados; sem análise concluída, não invento dados.</span>}
-        {msgs.map((m, i) => <div key={i} className={`bb ${m.role}`} style={{ alignSelf: m.role === "user" ? "flex-end" : "flex-start" }}>{m.content}</div>)}
+        {msgs.map((m, i) => <div key={i} className={`bb ${m.role}`} style={{ alignSelf: m.role === "user" ? "flex-end" : "flex-start" }}>{m.audioUrl && <audio src={m.audioUrl} controls preload="metadata" className="aud" aria-label={`Áudio de ${fmt(m.seconds ?? 0)}`} />}{m.content}</div>)}
         {sending && <div className="bb mu">Digitando…</div>}
         <div ref={bottom} />
         {error && <span className="er" role="alert">{error}</span>}
         <div className="send">
-          <input value={text} maxLength={1000} placeholder="Pergunte algo" aria-label="Mensagem" disabled={sending}
+          <input value={text} maxLength={1000} placeholder="Pergunte algo ou grave um áudio" aria-label="Mensagem" disabled={sending}
             onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} />
-          <button className="btn" onClick={send} disabled={sending || !text.trim()}>Enviar</button>
+          {text.trim() || !canRecord()
+            ? <button className="btn" onClick={send} disabled={sending || !text.trim()}>Enviar</button>
+            : <VoiceRecorder disabled={sending} onDone={sendAudio} onError={setError} />}
         </div>
         {usage && <span className="mu" style={{ fontSize: 13 }}>Mensagens hoje: {usage.used}/{usage.limit}</span>}
       </section>
