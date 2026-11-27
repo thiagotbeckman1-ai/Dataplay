@@ -76,7 +76,7 @@ export default function NewAnalysis() {
       {file && url && (
         <>
           <section className="card">
-            <video ref={videoRef} src={`${url}#t=0.1`} controls playsInline preload="auto" muted onLoadedMetadata={(e) => { if (e.currentTarget.currentTime === 0) e.currentTarget.currentTime = 0.1; }} />
+            <video ref={videoRef} src={url} controls playsInline preload="auto" onLoadedMetadata={(e) => { if (e.currentTarget.currentTime === 0) e.currentTarget.currentTime = 0.1; }} onError={() => setNote("Não conseguimos mostrar a prévia deste vídeo neste aparelho. Você ainda pode enviar, mas para marcar a quadra escolha um vídeo gravado pela câmera.")} />
             <label>Nome da análise<input value={title} maxLength={60} disabled={busy} onChange={(e) => setTitle(e.target.value)} /></label>
           </section>
           <section className="card">
