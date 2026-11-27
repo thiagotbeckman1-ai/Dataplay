@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import InstallCard from "../components/InstallCard";
 import { supabase } from "../lib/supabase";
 
 const schema = z.object({ email: z.string().trim().email("Informe um e-mail válido"), password: z.string().min(1, "Informe a senha") });
@@ -36,6 +37,7 @@ export default function Login() {
       <button className="btn" disabled={busy}>{busy ? "Entrando…" : "Entrar"}</button>
       <button type="button" className="btn ghost" onClick={reset}>Esqueci minha senha</button>
       <p style={{ textAlign: "center" }}><Link to="/signup">Ainda não tenho conta</Link></p>
+      <InstallCard />
     </form>
   );
 }
