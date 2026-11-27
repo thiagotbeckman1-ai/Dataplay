@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import HeatMap, { type HeatData } from "./HeatMap";
+import ZoneBars from "./ZoneBars";
 import { useHeatHistory } from "../lib/queries";
 
 /** Mapa de calor acumulado de todos os vídeos que tiveram mapa; dá para ver um vídeo específico. */
@@ -28,6 +29,7 @@ export default function HeatHistory() {
         {items.map((x) => <option key={x.job} value={x.job}>{x.title} · {new Date(x.date).toLocaleDateString("pt-BR")}</option>)}
       </select>
       <HeatMap data={sum} />
+      <ZoneBars data={sum} />
       <span className="mu" style={{ fontSize: 13 }}>
         {sel === "all" ? `Soma de ${usable.length} vídeo(s)` : "Este vídeo"}: {Math.floor(total / 60)} min {total % 60} s em quadra. Quanto mais forte a cor, mais tempo você ficou ali.
         {sel !== "all" && <> <Link to={`/analysis/${sel}`}>Abrir análise</Link></>}

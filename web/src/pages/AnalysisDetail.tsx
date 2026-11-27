@@ -1,4 +1,5 @@
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import ZoneBars from "../components/ZoneBars";
 import DeleteAnalysis from "../components/DeleteAnalysis";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
@@ -79,11 +80,13 @@ export default function AnalysisDetail() {
             <Section title="Técnica" items={rs.technical_findings} bare />
             <Section title="Decisões táticas" items={rs.tactical_findings} bare />
             <Section title="Exercícios recomendados" items={rs.exercises} bare />
+            <Link to="/training" className="btn ghost" style={{ textAlign: "center" }}>Montar meu plano de treino com estes exercícios</Link>
           </details>
           <HighlightCard analysisId={j.id} title={j.title} hasCorners={!!(j.tracking as { corners?: unknown } | null)?.corners} />
           {heat && heat.seconds?.length > 0 ? (
             <section className="card"><h2>Mapa de calor</h2>
               <HeatMap data={heat} />
+              <ZoneBars data={heat} />
               <span className="mu">{all.court_heatmap.value}. Quanto mais forte a cor, mais tempo você ficou ali. Posições estimadas pelos pés, a partir da marcação da quadra.</span>
             </section>
           ) : (

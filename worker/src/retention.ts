@@ -34,3 +34,9 @@ export async function expireCreditPacks(db: SupabaseClient) {
   const { data, error } = await db.rpc("expire_credit_packs");
   if (error) log("expire_credits_failed", { code: error.code }); else if (data) log("credits_expired", { count: data });
 }
+
+/** Lembretes de treino (a função do banco só age às 18h de Brasília e se o ritmo da semana estiver atrasado). */
+export async function sendTrainingReminders(db: SupabaseClient) {
+  const { data, error } = await db.rpc("plan_reminders");
+  if (error) log("plan_reminders_failed", { code: error.code }); else if (data) log("plan_reminders", { count: data });
+}

@@ -17,6 +17,8 @@ import Racket from "./pages/Racket";
 import Plans from "./pages/Plans";
 import { UpdateBanner } from "./components/UpdateBanner";
 import Notifications from "./pages/Notifications";
+import Evolution from "./pages/Evolution";
+import Training from "./pages/Training";
 
 const TABS: { to: string; label: string; icon: ReactNode; end?: boolean; go?: boolean }[] = [
   { to: "/", label: "Início", icon: <Ic.Home />, end: true },
@@ -41,6 +43,8 @@ function Drawer({ onClose }: { onClose: () => void }) {
         <strong className="brand" style={{ margin: "0 12px", fontSize: 22, display: "flex", alignItems: "center", gap: 8 }}><img src="/icons/logo-ball.png" alt="" width={32} height={32} />DataPlay</strong>
         <span className="who">{profile.data?.display_name ?? "Atleta"}</span>
         <h3>Recursos</h3>
+        {link("/evolution", <Ic.List />, "Evolução e metas")}
+        {link("/training", <Ic.Plus />, "Plano de treino")}
         {link("/racket", <Ic.Racket />, "Análise de raquete")}
         {link("/plans", <Ic.Card />, "Planos")}
         {link("/ledger", <Ic.Coins />, "Créditos")}
@@ -103,6 +107,8 @@ export default function App() {
         <Route path="history" element={<History />} />
         <Route path="plans" element={<Plans />} />
         <Route path="racket" element={<Racket />} />
+        <Route path="evolution" element={<Evolution />} />
+        <Route path="training" element={<Training />} />
         <Route path="coach" element={<Coach />} />
         <Route path="ledger" element={<Ledger />} />
         <Route path="profile" element={<Profile />} />

@@ -126,3 +126,49 @@ export const useHeatHistory = () => useQuery({
     });
   },
 });
+
+/** Histórico de análises concluídas com habilidades e zonas (para evolução, metas e raquete ideal). */
+export const useAnalysisHistory = () => useQuery({
+  queryKey: ["analysis-history"],
+  queryFn: async () => {
+    const rows = must(await supabase.from("analysis_results").select("analysis_job_id, strengths, improvement_areas, metrics, created_at, analysis_jobs(title)").order("created_at"));
+    return (rows as any[]).map((r) => {
+      const h = r.metrics?.court_heatmap;
+      return {
+        job: r.analysis_job_id as string, date: r.created_at as string, title: (r.analysis_jobs?.title ?? "Análise") as string,
+        strengths: r.strengths as unknown, improvements: r.improvement_areas as unknown,
+        heat: (h?.status === "calculated" && h.data?.seconds?.length ? h.data : null) as { cols: number; rows: number; cell_m?: number; seconds: number[][] } | null,
+      };
+    });
+  },
+});
+
+export const useGoals = () => useQuery({
+  queryKey: ["goals"],
+  queryFn: async () => must(await supabase.from("athlete_goals").select("*").order("created_at", { ascending: false })) as import("./evolution").Goal[],
+});
+
+export const useActivePlan = () => useQuery({
+  queryKey: ["training-plan"],
+  queryFn: async () => {
+    const { data, error } = await supabase.from("training_plans").select("*").eq("status", "active").maybeSingle();
+    if (error) throw error;
+    return data as null | { id: string; title: string; sessions_per_week: number; items: { id: string; text: string }[]; remind: boolean; source_job: string | null; created_at: string };
+  },
+});
+
+export const useCheckins = (planId?: string) => useQuery({
+  queryKey: ["training-checkins", planId], enabled: !!planId,
+  queryFn: async () => must(await supabase.from("training_checkins").select("id, done_at, items_done, difficulty, note").eq("plan_id", planId!).order("done_at", { ascending: false }).limit(120)) as { id: string; done_at: string; items_done: string[]; difficulty: number | null; note: string | null }[],
+});
+
+/** Exercícios sugeridos pela análise concluída mais recente. */
+export const useLatestExercises = () => useQuery({
+  queryKey: ["latest-exercises"],
+  queryFn: async () => {
+    const { data, error } = await supabase.from("analysis_results").select("analysis_job_id, exercises").order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (error) throw error;
+    const txt = (x: unknown) => (typeof x === "string" ? x : [(x as { title?: string })?.title, (x as { description?: string })?.description, (x as { text?: string })?.text].filter(Boolean).join(": "));
+    return { job: (data?.analysis_job_id ?? null) as string | null, items: ((data?.exercises as unknown[]) ?? []).map(txt).filter(Boolean) };
+  },
+});

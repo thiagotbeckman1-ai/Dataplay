@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { callFunction, ERROR_TEXT, uploadFile } from "../lib/api";
 import { useRackets } from "../lib/queries";
+import RacketIdeal from "../components/RacketIdeal";
 import { RacketPhoto } from "../components/RacketPhoto";
 
 const IMAGES = ["image/jpeg", "image/png", "image/webp"];
@@ -63,6 +64,7 @@ export default function Racket() {
   return (
     <>
       <h1>Minha raquete</h1>
+      <RacketIdeal />
       {!r || busy ? (
         <section className="card">
           <h2>{r ? "Analisando…" : "Fotografe sua raquete"}</h2>

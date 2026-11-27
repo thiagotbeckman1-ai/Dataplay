@@ -91,3 +91,4 @@ ul{margin:0;padding-left:18px}
 .hrow .top{display:flex;justify-content:space-between;gap:8px;font-size:14px}
 .hrow .top b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .hbar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:#ffffff14}
+.link{background:none;border:0;padding:0;color:var(--brand);text-decoration:underline;cursor:pointer;font:inherit}
