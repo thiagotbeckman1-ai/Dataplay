@@ -1,6 +1,7 @@
 import { Link, useSearchParams } from "react-router-dom";
 import { lazy, Suspense } from "react";
 import { useCredits, useFindingCounts, useIsAdmin, useJobs, usePlan, useProfile } from "../lib/queries";
+import InstallCard from "../components/InstallCard";
 import { PushToggle } from "./Notifications";
 import HeatHistory from "../components/HeatHistory";
 import { SkillRadar } from "../components/SkillRadar";
@@ -58,6 +59,7 @@ export default function Home() {
       {tab === "me" && (
         <>
           {(profile.isError || credits.isError) && <div className="card er">Não conseguimos carregar seus dados. Recarregue a página.</div>}
+          <InstallCard />
           <section className="card accent">
             <span className="mu">Créditos disponíveis</span>
             <span className="big">{credits.data?.available_credits ?? "–"}</span>
