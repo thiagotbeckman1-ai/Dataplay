@@ -4,6 +4,7 @@ import { supabase } from "../lib/supabase";
 import { useLatestSuggestions } from "../lib/queries";
 import { Dashboard } from "./Home";
 import { TopicPie } from "../components/TopicPie";
+import { Rich } from "../components/Rich";
 import { canRecord, fmt, VoiceRecorder, type Recorded } from "../components/VoiceRecorder";
 
 type Msg = { role: "user" | "assistant"; content: string; audioUrl?: string; seconds?: number; pending?: boolean };
@@ -83,7 +84,7 @@ export default function Coach() {
       <section className="card chat" aria-live="polite">
         <div className="row"><h2>Conversa</h2><button className="btn ghost" style={{ minHeight: 36 }} onClick={() => { setConvId(null); setMsgs([]); setError(""); }}>Nova conversa</button></div>
         {msgs.length === 0 && <span className="mu">Pergunte sobre técnica, tática, exercícios ou os resultados das suas análises. Só falo do seu jogo com base nos seus vídeos analisados; sem análise concluída, não invento dados.</span>}
-        {msgs.map((m, i) => <div key={i} className={`bb ${m.role}`} style={{ alignSelf: m.role === "user" ? "flex-end" : "flex-start" }}>{m.audioUrl && <audio src={m.audioUrl} controls preload="metadata" className="aud" aria-label={`Áudio de ${fmt(m.seconds ?? 0)}`} />}{m.content}</div>)}
+        {msgs.map((m, i) => <div key={i} className={`bb ${m.role}`} style={{ alignSelf: m.role === "user" ? "flex-end" : "flex-start" }}>{m.audioUrl && <audio src={m.audioUrl} controls preload="metadata" className="aud" aria-label={`Áudio de ${fmt(m.seconds ?? 0)}`} />}{m.role === "assistant" ? <Rich text={m.content} /> : m.content}</div>)}
         {sending && <div className="bb mu">Digitando…</div>}
         <div ref={bottom} />
         {error && <span className="er" role="alert">{error}</span>}

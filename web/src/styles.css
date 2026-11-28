@@ -20,8 +20,8 @@ main,.narrow{max-width:720px;margin:0 auto;padding:16px 16px calc(var(--nav-h) +
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:space-around;align-items:flex-end;height:calc(var(--nav-h) + env(safe-area-inset-bottom));padding:0 8px env(safe-area-inset-bottom);background:var(--surface2);border-top:1px solid var(--line)}
 .tab{flex:1;max-width:96px;min-height:var(--nav-h);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);text-decoration:none;font-size:11px;font-weight:600}
 .tab.on{color:var(--link)}
-.tab.go{margin-top:-18px;min-height:auto;color:#fff}
-.tab.go span.pill{width:56px;height:56px;border-radius:50%;background:var(--grad);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(225,29,72,.35)}
+.tab.go{margin-top:-18px;min-height:auto;color:var(--ink)}
+.tab.go span.pill{color:#fff;width:56px;height:56px;border-radius:50%;background:var(--grad);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(225,29,72,.35)}
 .tab.go svg{width:26px;height:26px}
 .scrim{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.55)}
 .menu{position:fixed;top:0;bottom:0;left:0;z-index:31;width:min(84vw,320px);background:var(--surface);color:var(--ink);border-right:1px solid var(--line);padding:calc(16px + env(safe-area-inset-top)) 12px 16px;display:flex;flex-direction:column;gap:4px;overflow-y:auto}
@@ -57,7 +57,8 @@ label.upload:focus-within{outline:2px solid var(--link);outline-offset:2px}
 video{width:100%;border-radius:14px;background:#000;aspect-ratio:16/9}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
 ul{margin:0;padding-left:18px}
-.bb{max-width:85%;padding:10px 12px;border-radius:14px;background:var(--surface);border:1px solid var(--line);white-space:pre-wrap}
+.bb{max-width:85%;overflow-wrap:anywhere;padding:10px 12px;border-radius:14px;background:var(--surface);border:1px solid var(--line);white-space:pre-wrap}
+.bb.assistant{white-space:normal}
 .bb.user{align-self:flex-end;background:var(--brand);color:#fff;border-color:var(--brand)}
 .chat{display:flex;flex-direction:column;gap:8px}
 .send{display:flex;gap:8px}.send input{flex:1;min-width:0}

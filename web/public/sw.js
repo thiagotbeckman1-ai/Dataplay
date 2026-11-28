@@ -1,5 +1,5 @@
 /* DataPlay service worker: casca offline + notificações push. Não guarda dados de API nem vídeos. */
-const VERSION = "dataplay-v14"; // mude ao publicar uma versão nova: o app mostra o aviso de atualização
+const VERSION = "dataplay-v15"; // mude ao publicar uma versão nova: o app mostra o aviso de atualização
 const SHELL = ["/", "/manifest.webmanifest", "/icons/icon-192.png"];
 
 self.addEventListener("install", (e) => {
