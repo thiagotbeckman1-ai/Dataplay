@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { callFunction, ERROR_TEXT } from "../lib/api";
 import { supabase } from "../lib/supabase";
+import { ShortStylePicker, type StyleId, type StyleState, type VoiceId } from "./ShortStyle";
 
 type Row = {
   id: string; status: "queued" | "processing" | "completed" | "failed"; blur_others: boolean; error_message: string | null; duration_seconds: number | null; size_bytes: number | null;
@@ -25,6 +26,9 @@ export function HighlightCard({ analysisId, hasCorners, title }: { analysisId: s
     refetchInterval: (s) => (s.state.data && ["queued", "processing"].includes(s.state.data.status) ? 5000 : false),
   });
   const row = q.data;
+  const sty = useQuery({ queryKey: ["short-style"], queryFn: () => callFunction<StyleState>("short-style", { action: "get" }), staleTime: 60_000 });
+  const [pickStyle, setPickStyle] = useState<StyleId | null>(null), [pickVoice, setPickVoice] = useState<VoiceId | null>(null);
+  const style = pickStyle ?? sty.data?.style ?? "narrador", voice = pickVoice ?? sty.data?.voice ?? "masculina";
   const media = useQuery({
     queryKey: ["highlight-url", row?.id], enabled: row?.status === "completed", staleTime: 30 * 60_000,
     queryFn: async () => (await callFunction<{ url: string }>("media-url", { kind: "highlight", id: row!.id })).url,
@@ -32,7 +36,9 @@ export function HighlightCard({ analysisId, hasCorners, title }: { analysisId: s
 
   const request = async () => {
     setBusy(true); setError("");
-    try { await callFunction("highlight-request", { analysisId, blurOthers: blur }); await qc.invalidateQueries({ queryKey: ["highlight", analysisId] }); }
+    try {
+      if (sty.data && !sty.data.locked) { await callFunction("short-style", { action: "set", style, voice }); await qc.invalidateQueries({ queryKey: ["short-style"] }); }
+      await callFunction("highlight-request", { analysisId, blurOthers: blur }); await qc.invalidateQueries({ queryKey: ["highlight", analysisId] }); }
     catch (e) { setError(ERROR_TEXT[(e as { code?: string }).code ?? "internal"] ?? ERROR_TEXT.internal); }
     finally { setBusy(false); }
   };
@@ -57,7 +63,8 @@ export function HighlightCard({ analysisId, hasCorners, title }: { analysisId: s
       <h2>Vídeo para compartilhar</h2>
       {!row || row.status === "failed" ? (
         <>
-          <span className="mu">Gero um vídeo vertical (ideal para Reels e Stories) com os melhores momentos, os segundos apontados na análise, as legendas e a logo do DataPlay.</span>
+          <span className="mu">Gero um vídeo vertical (ideal para Reels, TikTok e Stories) com os melhores momentos, legendas, efeitos e a logo do DataPlay. Sem música: você pode colocar a sua ao publicar.</span>
+          {sty.data && <ShortStylePicker state={sty.data} style={style} voice={voice} onStyle={setPickStyle} onVoice={setPickVoice} disabled={busy} />}
           <label className="check">
             <input type="checkbox" checked={blur} onChange={(e) => setBlur(e.target.checked)} />
             <span>Desfocar o entorno da quadra e o rosto dos outros jogadores<br />

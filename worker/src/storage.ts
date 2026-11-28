@@ -19,6 +19,17 @@ export function makeStorage(db: SupabaseClient, cfg: Config) {
       if (Number(res.headers.get("content-length") ?? 0) > cfg.maxVideoBytes) throw new PipelineError("video_too_large", "Vídeo acima do limite do worker", false);
       await pipeline(Readable.fromWeb(res.body as never), createWriteStream(dest)); // streaming: não carrega o vídeo na memória
     },
+    /** Baixa um arquivo pequeno se existir (ex.: frase de narração); devolve false se não houver. */
+    async downloadIfExists(key: string, dest: string): Promise<boolean> {
+      try {
+        const { data, error } = await bucket.createSignedUrl(key, 120);
+        if (error || !data) return false;
+        const res = await fetch(data.signedUrl);
+        if (!res.ok || !res.body) return false;
+        await pipeline(Readable.fromWeb(res.body as never), createWriteStream(dest));
+        return true;
+      } catch { return false; }
+    },
     async upload(key: string, file: string, contentType: string) {
       const { error } = await bucket.upload(key, await readFile(file), { contentType, upsert: true });
       if (error) throw new PipelineError("upload_failed", "Não foi possível guardar o vídeo gerado", true);

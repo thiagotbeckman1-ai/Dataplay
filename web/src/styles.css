@@ -111,3 +111,6 @@ ul{margin:0;padding-left:18px}
 .aud{width:100%;max-width:260px;height:40px;margin-bottom:6px}
 @keyframes pulse{50%{opacity:.25}}
 .mic.rec-on{background:var(--danger);animation:pulse 1s infinite}
+.opt{flex-direction:row;align-items:center;gap:12px;padding:12px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface2);cursor:pointer;font-weight:600}
+.opt.on{border-color:#8b5cf6;background:linear-gradient(135deg,rgba(139,92,246,.16),rgba(225,29,72,.08))}
+.opt:focus-within{outline:2px solid var(--link);outline-offset:2px}

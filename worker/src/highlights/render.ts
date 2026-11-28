@@ -8,6 +8,7 @@ import { wrapLines, type Moment } from "./moments.ts";
 const exec = promisify(execFile);
 export const W = 1080, H = 1920, FPS = 30;
 export type RenderCfg = { fontFile: string; logoFile: string };
+export type FxOpts = { speed?: number; hook?: string | null; pushIn?: number; narration?: { file: string; delay: number } | null; swoosh?: string | null; label?: string | null; muteOriginal?: boolean };
 export type MaskInput = { file: string; mw: number; mh: number; fps: number };
 
 async function ff(args: string[], cwd: string, timeout = 300_000) {
@@ -31,44 +32,62 @@ const ENC = ["-threads", "2", "-c:v", "libx264", "-preset", "veryfast", "-crf", 
 const color = (m: Moment) => ({ forte: "0x4ade80", evoluir: "0xfbbf24", tecnica: "0x60a5fa", tatica: "0xa78bfa" } as Record<string, string>)[m.kind] ?? "0xffffff";
 
 /** Um trecho vertical 1080x1920: fundo desfocado, vídeo no centro (com desfoque seletivo), legenda da análise e marca DataPlay. */
-export async function renderClip(src: string, out: string, m: Moment, dims: { w: number; h: number }, mask: MaskInput | null, audio: boolean, dir: string, cfg: RenderCfg, idx: number) {
-  const dur = Math.round((m.end - m.start) * 100) / 100;
+export async function renderClip(src: string, out: string, m: Moment, dims: { w: number; h: number }, mask: MaskInput | null, audio: boolean, dir: string, cfg: RenderCfg, idx: number, fx: FxOpts = {}) {
+  const speed = fx.speed ?? 1;
+  const srcDur = Math.round((m.end - m.start) * 100) / 100, dur = Math.round((srcDur / speed) * 100) / 100;
   const { fw, fh } = fitSize(dims.w, dims.h);
-  await writeFile(join(dir, `lab${idx}.txt`), m.label);
+  await writeFile(join(dir, `lab${idx}.txt`), fx.label ?? m.label);
   await writeFile(join(dir, `cap${idx}.txt`), wrapLines(m.caption, 30));
   const labY = Math.min(H - 400, Math.round((H + fh) / 2) + 50), capY = labY + 70;
-  const inputs = ["-ss", String(m.start), "-t", String(dur), "-i", src];
+  const inputs = ["-ss", String(m.start), "-t", String(srcDur), "-i", src];
   let next = 1;
   const mi = mask ? next++ : -1;
   if (mask) inputs.push("-f", "rawvideo", "-pix_fmt", "gray", "-video_size", `${mask.mw}x${mask.mh}`, "-framerate", String(mask.fps), "-i", mask.file);
   const li = next++; inputs.push("-i", cfg.logoFile);
-  const ai = audio ? -1 : next++; if (!audio) inputs.push("-f", "lavfi", "-t", String(dur), "-i", "anullsrc=r=44100:cl=stereo");
+  const useOrig = audio && !fx.muteOriginal && speed === 1;
+  const ai = useOrig ? -1 : next++; if (!useOrig) inputs.push("-f", "lavfi", "-t", String(dur), "-i", "anullsrc=r=44100:cl=stereo");
+  const ni = fx.narration ? next++ : -1; if (fx.narration) inputs.push("-i", fx.narration.file);
+  const si = fx.swoosh ? next++ : -1; if (fx.swoosh) inputs.push("-i", fx.swoosh);
 
   const f = [
-    `[0:v]setsar=1,fps=${FPS},split=2[a][b]`,
+    `[0:v]setpts=PTS/${speed},setsar=1,fps=${FPS},split=2[a][b]`,
     `[a]scale=216:384:force_original_aspect_ratio=increase,crop=216:384,boxblur=6:2,scale=${W}:${H},eq=brightness=-0.18[bg]`,
     mask
-      ? `[b]scale=${fw}:${fh},format=yuv420p,split=2[fa][fb];[fb]boxblur=26:4[fbl];[${mi}:v]fps=${FPS},scale=${fw}:${fh},gblur=sigma=5,format=gray[mk];[fa][fbl][mk]maskedmerge[fg]`
+      ? `[b]scale=${fw}:${fh},format=yuv420p,split=2[fa][fb];[fb]boxblur=26:4[fbl];[${mi}:v]setpts=PTS/${speed},fps=${FPS},scale=${fw}:${fh},gblur=sigma=5,format=gray[mk];[fa][fbl][mk]maskedmerge[fg]`
       : `[b]scale=${fw}:${fh}[fg]`,
-    `[bg][fg]overlay=(W-w)/2:(H-h)/2[v0]`,
+    fx.pushIn ? `[fg]scale=w='trunc(${fw}*(1+${fx.pushIn}*t/${dur})/2)*2':h='trunc(${fh}*(1+${fx.pushIn}*t/${dur})/2)*2':eval=frame,crop=${fw}:${fh}[fgz]` : `[fg]null[fgz]`,
+    `[bg][fgz]overlay=(W-w)/2:(H-h)/2[v0]`,
     `[v0]drawtext=fontfile=${cfg.fontFile}:textfile=lab${idx}.txt:fontsize=40:fontcolor=${color(m)}:x=(w-text_w)/2:y=${labY}:box=1:boxcolor=black@0.6:boxborderw=16[v1]`,
     `[v1]drawtext=fontfile=${cfg.fontFile}:textfile=cap${idx}.txt:fontsize=46:fontcolor=white:line_spacing=10:x=(w-text_w)/2:y=${capY}:box=1:boxcolor=black@0.6:boxborderw=18[v2]`,
     `[${li}:v]scale=110:-1[lg];[v2][lg]overlay=40:56[v3]`,
-    `[v3]drawtext=fontfile=${cfg.fontFile}:text=DataPlay:fontsize=52:fontcolor=white:x=170:y=76:shadowcolor=black@0.7:shadowx=2:shadowy=2[vout]`,
-    audio ? `[0:a]afade=t=in:d=0.2,afade=t=out:st=${Math.max(0, dur - 0.4)}:d=0.4,aresample=44100,aformat=channel_layouts=stereo[aout]` : `[${ai}:a]anull[aout]`,
+    `[v3]drawtext=fontfile=${cfg.fontFile}:text=DataPlay:fontsize=52:fontcolor=white:x=170:y=76:shadowcolor=black@0.7:shadowx=2:shadowy=2[v4]`,
+    fx.hook ? `[v4]drawtext=fontfile=${cfg.fontFile}:textfile=hook${idx}.txt:fontsize=64:fontcolor=white:line_spacing=12:x=(w-text_w)/2:y=300:box=1:boxcolor=0xe11d48@0.85:boxborderw=22:enable='lt(t,2.2)'[vout]` : `[v4]null[vout]`,
+    useOrig ? `[0:a]afade=t=in:d=0.2,afade=t=out:st=${Math.max(0, dur - 0.4)}:d=0.4,aresample=44100,aformat=channel_layouts=stereo,volume=${fx.narration ? 0.5 : 1}[ao]` : `[${ai}:a]aformat=channel_layouts=stereo[ao]`,
+    ...(fx.narration ? [`[${ni}:a]aresample=44100,aformat=channel_layouts=stereo,adelay=${Math.round(fx.narration.delay * 1000)}:all=1,volume=1.6[an]`] : []),
+    ...(fx.swoosh ? [`[${si}:a]aresample=44100,aformat=channel_layouts=stereo,volume=0.5[as]`] : []),
+    `[ao]${fx.narration ? "[an]" : ""}${fx.swoosh ? "[as]" : ""}amix=inputs=${1 + (fx.narration ? 1 : 0) + (fx.swoosh ? 1 : 0)}:duration=first:normalize=0,alimiter=limit=0.95[aout]`,
   ].join(";");
+  if (fx.hook) await writeFile(join(dir, `hook${idx}.txt`), wrapLines(fx.hook, 20));
   await ff([...inputs, "-filter_complex_threads", "1", "-filter_complex", f, "-map", "[vout]", "-map", "[aout]", "-t", String(dur), ...ENC, out], dir);
 }
 
 /** Cartão final com a marca. */
-export async function renderOutro(out: string, dir: string, cfg: RenderCfg, seconds = 2.5) {
+export async function renderOutro(out: string, dir: string, cfg: RenderCfg, seconds = 2.5, endLine = "Análise de beach tennis com IA", narration: string | null = null) {
   const t = (txt: string, size: number, y: number, col = "white") => `drawtext=fontfile=${cfg.fontFile}:text='${txt}':fontsize=${size}:fontcolor=${col}:x=(w-text_w)/2:y=${y}`;
-  const f = `[1:v]scale=320:-1[lg];[0:v][lg]overlay=(W-w)/2:700[o];[o]${t("DataPlay", 96, 1060)},${t("Análise de beach tennis com IA", 44, 1200)},${t("Feito a partir de quadros do seu vídeo", 34, 1290, "0x94a3b8")}[vout]`;
-  await ff(["-f", "lavfi", "-t", String(seconds), "-i", `color=c=0x0b0f14:s=${W}x${H}:r=${FPS}`, "-i", cfg.logoFile, "-f", "lavfi", "-t", String(seconds), "-i", "anullsrc=r=44100:cl=stereo",
-    "-filter_complex", f, "-map", "[vout]", "-map", "2:a", "-t", String(seconds), ...ENC, out], dir);
+  const f = `[1:v]scale=320:-1[lg];[0:v][lg]overlay=(W-w)/2:700[o];[o]${t("DataPlay", 96, 1060)},${t(endLine.replace(/[':]/g, ""), 44, 1200)},${t("Feito a partir de quadros do seu vídeo", 34, 1290, "0x94a3b8")}[vout]`;
+  const aud = narration ? ["-i", narration] : ["-f", "lavfi", "-t", String(seconds), "-i", "anullsrc=r=44100:cl=stereo"];
+  await ff(["-f", "lavfi", "-t", String(seconds), "-i", `color=c=0x0b0f14:s=${W}x${H}:r=${FPS}`, "-i", cfg.logoFile, ...aud,
+    "-filter_complex", `${f};[2:a]aresample=44100,aformat=channel_layouts=stereo,apad[oa]`, "-map", "[vout]", "-map", "[oa]", "-t", String(seconds), ...ENC, out], dir);
 }
 
 export async function concatClips(files: string[], out: string, dir: string) {
   await writeFile(join(dir, "list.txt"), files.map((f) => `file '${f.replace(/'/g, "'\\''")}'`).join("\n"));
   await ff(["-f", "concat", "-safe", "0", "-i", "list.txt", "-c", "copy", "-movflags", "+faststart", out], dir);
+}
+
+/** Efeitos sonoros sintetizados (sem arquivos de terceiros): swoosh de transição e impacto grave. */
+export async function makeSfx(dir: string): Promise<{ swoosh: string; impact: string }> {
+  await ff(["-f", "lavfi", "-i", "anoisesrc=d=0.45:c=pink:r=44100", "-af", "highpass=f=700,lowpass=f=7000,afade=t=in:d=0.3,afade=t=out:st=0.25:d=0.2,volume=0.8", "swoosh.wav"], dir, 30_000);
+  await ff(["-f", "lavfi", "-i", "sine=f=60:d=0.4:r=44100", "-af", "afade=t=out:st=0.05:d=0.35,volume=1.5", "impact.wav"], dir, 30_000);
+  return { swoosh: join(dir, "swoosh.wav"), impact: join(dir, "impact.wav") };
 }

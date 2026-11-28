@@ -30,6 +30,7 @@ export const ERROR_TEXT: Record<string, string> = {
   no_speech: "Não ouvi nada no áudio. Tente gravar de novo, mais perto do microfone.",
   audio_too_large: "O áudio ficou grande demais. Grave até 1 minuto.",
   invalid_audio: "Esse áudio não pôde ser usado. Tente gravar de novo.",
+  style_locked: "Seu estilo já foi escolhido nesta compra. Você poderá trocar na próxima compra ou renovação.",
   internal: "Algo deu errado do nosso lado. Tente de novo em instantes.",
 };
 

@@ -25,7 +25,8 @@ Deno.serve(async (req) => {
   if (cur && (cur.status === "queued" || cur.status === "processing")) return json({ highlight: cur }); // já em andamento
   if ((count ?? 0) >= limit) return json({ error: "quota_exceeded", limit }, 429);
 
-  const fresh = { status: "queued", blur_others: blur, attempts: 0, locked_at: null, error_code: null, error_message: null, completed_at: null, requested_at: new Date().toISOString() };
+  const { data: ch } = await db.from("short_style_choices").select("style, voice").eq("user_id", userId).maybeSingle();
+  const fresh = { status: "queued", blur_others: blur, style: ch?.style ?? "narrador", voice: ch?.voice ?? "masculina", attempts: 0, locked_at: null, error_code: null, error_message: null, completed_at: null, requested_at: new Date().toISOString() };
   const q = cur
     ? db.from("highlight_videos").update(fresh).eq("id", cur.id)
     : db.from("highlight_videos").insert({ ...fresh, user_id: userId, analysis_job_id: analysisId });

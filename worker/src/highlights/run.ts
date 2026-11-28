@@ -13,9 +13,10 @@ import type { Storage } from "../storage.ts";
 import { boxesAt, expandPolygon, maskFrame, outsideBitmap } from "./mask.ts";
 import { pickMoments, type Moment } from "./moments.ts";
 import { detectOthers } from "./privacy.ts";
-import { concatClips, hasAudio, renderClip, renderOutro, type RenderCfg } from "./render.ts";
+import { concatClips, hasAudio, makeSfx, renderClip, renderOutro, type FxOpts, type RenderCfg } from "./render.ts";
+import { isStyle, isVoice, PHRASES, phraseKey, replayIndexes, replayWindow, STYLES, type StyleId, type VoiceId } from "./styles.ts";
 
-export type HighlightRow = { id: string; user_id: string; analysis_job_id: string; blur_others: boolean; attempts: number };
+export type HighlightRow = { id: string; user_id: string; analysis_job_id: string; blur_others: boolean; attempts: number; style?: string; voice?: string };
 const here = dirname(fileURLToPath(import.meta.url));
 const renderCfg = (): RenderCfg => ({
   fontFile: process.env.FONT_FILE ?? "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
@@ -38,7 +39,9 @@ export async function runHighlight(row: HighlightRow, d: { db: SupabaseClient; s
     await store.download(video.storage_key, src);
     const duration = await probeDuration(src);
     const dims = await probeSize(src);
-    const moments = pickMoments(res, duration);
+    const styleId: StyleId = isStyle(row.style) ? row.style : "narrador", voice: VoiceId = isVoice(row.voice) ? row.voice : "masculina";
+    const st = STYLES[styleId];
+    const moments = pickMoments(res, duration, { maxTotal: st.maxTotal });
     if (!moments.length) throw new PipelineError("no_moments", "Esta análise não tem momentos com segundo apontado para montar o vídeo.", false);
 
     // Privacidade: desfoque ao redor da quadra (só com os 4 cantos marcados) e nos rostos dos outros jogadores (precisa do detector).
@@ -53,20 +56,41 @@ export async function runHighlight(row: HighlightRow, d: { db: SupabaseClient; s
 
     const audio = await hasAudio(src);
     const cfgR = renderCfg();
-    const files: string[] = [];
+    const sfx = st.sfx ? await makeSfx(dir) : null;
+    const voices = new Map<string, string | null>();
+    /** Frase de narração pré-gravada (Storage: voices/<voz>/<estilo>/<chave>.mp3). Sem o arquivo, o vídeo sai sem narração. */
+    const voiceFile = async (key: string): Promise<string | null> => {
+      if (voice === "sem_voz" || !(key in PHRASES[styleId])) return null;
+      if (!voices.has(key)) { const dest = join(dir, `v_${key}.mp3`); voices.set(key, (await store.downloadIfExists(`voices/${voice}/${styleId}/${key}.mp3`, dest)) ? dest : null); }
+      return voices.get(key) ?? null;
+    };
+    const buildMask = async (m: Moment, tag: string, speed = 1) => {
+      if (!useMask) return null;
+      const n = Math.ceil((m.end - m.start) * MASK_FPS) + 2;
+      const frames = Array.from({ length: n }, (_, k) => maskFrame(base, others.ok ? boxesAt(others.frames, m.start + k / MASK_FPS) : [], MASK_W, mh));
+      const file = join(dir, `mask${tag}.raw`);
+      await writeFile(file, Buffer.concat(frames));
+      return { file, mw: MASK_W, mh, fps: MASK_FPS };
+    };
+    const replays = new Set(replayIndexes(moments, st.replays));
+    const files: string[] = []; let total = 0;
     for (const [i, m] of moments.entries()) {
-      let mask = null;
-      if (useMask) {
-        const n = Math.ceil((m.end - m.start) * MASK_FPS) + 2;
-        const frames = Array.from({ length: n }, (_, k) => maskFrame(base, others.ok ? boxesAt(others.frames, m.start + k / MASK_FPS) : [], MASK_W, mh));
-        const file = join(dir, `mask${i}.raw`);
-        await writeFile(file, Buffer.concat(frames));
-        mask = { file, mw: MASK_W, mh, fps: MASK_FPS };
+      const fx: FxOpts = { hook: i === 0 ? st.hook : null, pushIn: st.pushIn, swoosh: sfx?.swoosh ?? null };
+      const key = i === 0 && st.hook ? "abertura" : phraseKey(styleId, m);
+      const nf = await voiceFile(key);
+      if (nf) fx.narration = { file: nf, delay: 0.5 };
+      await renderClip(src, join(dir, `c${i}.mp4`), m, dims, await buildMask(m, String(i)), audio, dir, cfgR, i, fx);
+      files.push(`c${i}.mp4`); total += m.end - m.start;
+      if (replays.has(i)) {
+        const w = replayWindow(m), rm: Moment = { ...m, ...w, label: "REPLAY" };
+        const rf: FxOpts = { speed: st.slow, label: "REPLAY", swoosh: sfx?.impact ?? null, muteOriginal: true };
+        const rn = await voiceFile("replay");
+        if (rn) rf.narration = { file: rn, delay: 0.3 };
+        await renderClip(src, join(dir, `r${i}.mp4`), rm, dims, await buildMask(rm, `r${i}`), audio, dir, cfgR, 100 + i, rf);
+        files.push(`r${i}.mp4`); total += (w.end - w.start) / st.slow;
       }
-      await renderClip(src, join(dir, `c${i}.mp4`), m, dims, mask, audio, dir, cfgR, i);
-      files.push(`c${i}.mp4`);
     }
-    await renderOutro(join(dir, "outro.mp4"), dir, cfgR);
+    await renderOutro(join(dir, "outro.mp4"), dir, cfgR, 2.5, st.endLine, await voiceFile("fim"));
     files.push("outro.mp4");
     const out = join(dir, "final.mp4");
     await concatClips(files, out, dir);
@@ -74,9 +98,9 @@ export async function runHighlight(row: HighlightRow, d: { db: SupabaseClient; s
     const key = `highlights/${row.user_id}/${row.id}.mp4`;
     await store.upload(key, out, "video/mp4");
     const size = (await stat(out)).size;
-    const total = moments.reduce((s, m) => s + (m.end - m.start), 0) + 2.5;
+    const totalSec = total + 2.5;
     await db.from("highlight_videos").update({
-      status: "completed", storage_key: key, size_bytes: size, duration_seconds: Math.round(total * 10) / 10, moments: moments.map(publicMoment), privacy,
+      status: "completed", storage_key: key, size_bytes: size, duration_seconds: Math.round(totalSec * 10) / 10, moments: moments.map(publicMoment), privacy,
       completed_at: new Date().toISOString(), expires_at: new Date(Date.now() + RETENTION_DAYS * 864e5).toISOString(), locked_at: null, error_code: null, error_message: null,
     }).eq("id", row.id);
     await db.from("notifications").insert({ user_id: row.user_id, kind: "system", title: "Seu vídeo de melhores momentos está pronto", body: "Abra a análise para ver e compartilhar.", url: `/analysis/${row.analysis_job_id}`, analysis_job_id: row.analysis_job_id });
