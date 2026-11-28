@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 
 export type StyleId = "narrador" | "cinematico" | "coach";
-export type VoiceId = "atlas" | "orion" | "helios" | "sem_voz";
+export type VoiceId = "atlas" | "orion" | "helios" | "dinamico" | "sem_voz";
 export const DEFAULT_VOICE: Record<StyleId, VoiceId> = { narrador: "atlas", cinematico: "orion", coach: "helios" };
 export type StyleState = { style: StyleId; voice: VoiceId; chosen: boolean; locked: boolean };
 
@@ -14,6 +14,7 @@ const VOICES: { id: VoiceId; name: string; text: string }[] = [
   { id: "atlas", name: "Atlas", text: "Narrador esportivo, empolgante e energético" },
   { id: "orion", name: "Orion", text: "Coach cinematográfico, calmo e pausado" },
   { id: "helios", name: "Helios", text: "Coach lento e reflexivo" },
+  { id: "dinamico", name: "Dinâmico", text: "Mais dinâmico: comenta a troca, o replay e a câmera lenta" },
   { id: "sem_voz", name: "Sem voz", text: "Só legendas e efeitos" },
 ];
 export const styleName = (s: StyleId) => STYLES.find((x) => x.id === s)?.name ?? s;

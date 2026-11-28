@@ -14,7 +14,7 @@ import { boxesAt, expandPolygon, maskFrame, outsideBitmap } from "./mask.ts";
 import { pickMoments, type Moment } from "./moments.ts";
 import { detectOthers } from "./privacy.ts";
 import { concatClips, hasAudio, makeSfx, renderClip, renderOutro, type FxOpts, type RenderCfg } from "./render.ts";
-import { END_LINE, HOOK, isStyle, isVoice, phraseKey, replayIndexes, replayWindow, STYLES, type StyleId, type VoiceId } from "./styles.ts";
+import { END_LINE, HOOK, isStyle, isVoice, phraseKey, reactionKey, replayKey, replayIndexes, replayWindow, STYLES, type StyleId, type VoiceId } from "./styles.ts";
 
 export type HighlightRow = { id: string; user_id: string; analysis_job_id: string; blur_others: boolean; attempts: number; style?: string; voice?: string };
 const here = dirname(fileURLToPath(import.meta.url));
@@ -75,16 +75,24 @@ export async function runHighlight(row: HighlightRow, d: { db: SupabaseClient; s
     const files: string[] = []; let total = 0;
     for (const [i, m] of moments.entries()) {
       const fx: FxOpts = { hook: i === 0 ? HOOK : null, pushIn: st.pushIn, swoosh: sfx?.swoosh ?? null };
-      const key = i === 0 ? "abertura" : phraseKey(m);
-      const nf = await voiceFile(key);
+      const clipSec = m.end - m.start;
+      const nf = await voiceFile(i === 0 ? "abertura" : phraseKey(voice, m, clipSec));
       if (nf) fx.narration = { file: nf, delay: 0.5 };
+      else if (replays.has(i)) { // sem outra fala neste trecho: anuncia o replay no final dele
+        const rf0 = await voiceFile(reactionKey(voice));
+        if (rf0) { const d = await probeDuration(rf0); if (clipSec >= d + 0.5) fx.narration = { file: rf0, delay: Math.max(0.2, clipSec - d - 0.3) }; }
+      }
       await renderClip(src, join(dir, `c${i}.mp4`), m, dims, await buildMask(m, String(i)), audio, dir, cfgR, i, fx);
-      files.push(`c${i}.mp4`); total += m.end - m.start;
+      files.push(`c${i}.mp4`); total += clipSec;
       if (replays.has(i)) {
         const w = replayWindow(m), rm: Moment = { ...m, ...w, label: "REPLAY" };
-        const rf: FxOpts = { speed: st.slow, label: "REPLAY", swoosh: sfx?.impact ?? null, muteOriginal: true };
+        const rn = await voiceFile(replayKey(voice, m));
+        let speed = st.slow;
+        if (rn) speed = Math.max(0.3, Math.min(st.slow, (w.end - w.start) / ((await probeDuration(rn)) + 0.4))); // câmera mais lenta se a frase for longa
+        const rf: FxOpts = { speed, label: "REPLAY", swoosh: sfx?.impact ?? null, muteOriginal: true };
+        if (rn) rf.narration = { file: rn, delay: 0.3 };
         await renderClip(src, join(dir, `r${i}.mp4`), rm, dims, await buildMask(rm, `r${i}`), audio, dir, cfgR, 100 + i, rf);
-        files.push(`r${i}.mp4`); total += (w.end - w.start) / st.slow;
+        files.push(`r${i}.mp4`); total += (w.end - w.start) / speed;
       }
     }
     const endNarr = await voiceFile("fim");

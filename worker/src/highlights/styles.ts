@@ -2,7 +2,7 @@
 import type { Kind, Moment } from "./moments.ts";
 
 export type StyleId = "narrador" | "cinematico" | "coach";
-export type VoiceId = "atlas" | "orion" | "helios" | "sem_voz";
+export type VoiceId = "atlas" | "orion" | "helios" | "dinamico" | "sem_voz";
 export type StyleCfg = {
   replays: number;           // quantos replays em câmera lenta (nos melhores pontos fortes)
   slow: number;              // velocidade do replay (0.5 = metade)
@@ -19,22 +19,47 @@ export const STYLES: Record<StyleId, StyleCfg> = {
   coach: { replays: 0, slow: 1, pushIn: 0, sfx: false, maxTotal: 45 },
 };
 export const isStyle = (s: unknown): s is StyleId => typeof s === "string" && s in STYLES;
-export const isVoice = (s: unknown): s is VoiceId => s === "atlas" || s === "orion" || s === "helios" || s === "sem_voz";
+export const isVoice = (s: unknown): s is VoiceId => s === "atlas" || s === "orion" || s === "helios" || s === "dinamico" || s === "sem_voz";
 
-/** Frases gravadas (iguais nas três vozes). Arquivos: worker/assets/voices/<voz>/<chave>.mp3 */
-export const PHRASES: Record<string, string> = {
+/** Frases gravadas por voz. Arquivos: worker/assets/voices/<voz>/<chave>.mp3 */
+const BASIC: Record<string, string> = {
   abertura: "Você não vai acreditar nessa jogada.",
   forte_defesa: "Olha essa defesa. Que reflexo.",
   forte_smash: "Que smash. Isso é beach tennis.",
   fim: "Quem joga beach tennis sabe o quanto isso é difícil.",
 };
+const DINAMICO: Record<string, string> = {
+  abertura: "Você não vai acreditar nessa jogada!",
+  rally: "Olha essa troca! Que reflexo na defesa. A bola volta... e vem o ataque!",
+  reacao: "Ponto confirmado. E agora, olha de novo.",
+  replay: "A preparação, a pancada e a bola no chão!",
+  camera_lenta: "Que ponto absurdo!",
+  precisao: "Repara no reflexo e na precisão.",
+  fim: "Quem joga beach tennis sabe o quanto isso é difícil!",
+};
+export const PHRASES: Record<Exclude<VoiceId, "sem_voz">, Record<string, string>> = { atlas: BASIC, orion: BASIC, helios: BASIC, dinamico: DINAMICO };
+export const phrasesOf = (v: VoiceId) => (v === "sem_voz" ? {} : PHRASES[v]);
 
-/** Frase de um trecho: só em ponto forte de defesa ou smash (nunca elogia o que a análise não apontou como ponto forte). */
-export function phraseKey(m: Pick<Moment, "kind" | "skill">): string | null {
-  if (m.kind !== "forte") return null;
+/**
+ * Frase de um trecho. Só em ponto forte apontado pela análise (nunca elogia o que não foi apontado como forte).
+ * `clipSec`: duração do trecho; frases longas só entram se couberem.
+ */
+export function phraseKey(voice: VoiceId, m: Pick<Moment, "kind" | "skill">, clipSec = 4.5): string | null {
+  if (m.kind !== "forte" || voice === "sem_voz") return null;
+  if (voice === "dinamico") {
+    if (m.skill === "defesa") return clipSec >= 6.8 ? "rally" : "precisao";
+    if (m.skill === "voleio") return "precisao";
+    return null;
+  }
   const k = `forte_${m.skill}`;
-  return k in PHRASES ? k : null;
+  return k in PHRASES[voice] ? k : null;
 }
+/** Frase dita sobre o replay em câmera lenta (só a voz Dinâmica tem). */
+export function replayKey(voice: VoiceId, m: Pick<Moment, "skill">): string | null {
+  return voice === "dinamico" ? (m.skill === "smash" ? "replay" : "camera_lenta") : null;
+}
+/** Frase que anuncia o replay, dita no fim do trecho original (só a voz Dinâmica tem). */
+export const reactionKey = (voice: VoiceId): string | null => (voice === "dinamico" ? "reacao" : null);
 
 /** Quais trechos ganham replay em câmera lenta: os `n` pontos fortes (os primeiros da sequência, para o vídeo não ficar longo). */
 export function replayIndexes(moments: Pick<Moment, "kind">[], n: number): number[] {

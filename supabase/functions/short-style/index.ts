@@ -1,7 +1,7 @@
 // Estilo e voz dos vídeos para redes sociais. Vale uma vez por compra: depois de escolher, só dá para trocar quando houver uma nova compra (assinatura, renovação ou pacote).
 import { admin, getUserId, json, preflight } from "../_shared/common.ts";
 
-const STYLES = ["narrador", "cinematico", "coach"], VOICES = ["atlas", "orion", "helios", "sem_voz"];
+const STYLES = ["narrador", "cinematico", "coach"], VOICES = ["atlas", "orion", "helios", "dinamico", "sem_voz"];
 
 Deno.serve(async (req) => {
   const pre = preflight(req);
