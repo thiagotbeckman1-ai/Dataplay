@@ -5,6 +5,7 @@ import { useLatestSuggestions } from "../lib/queries";
 import { Dashboard } from "./Home";
 import { TopicPie } from "../components/TopicPie";
 import { Rich } from "../components/Rich";
+import { canSpeech, SpeechButton } from "../components/SpeechButton";
 import { canRecord, fmt, VoiceRecorder, type Recorded } from "../components/VoiceRecorder";
 
 type Msg = { role: "user" | "assistant"; content: string; audioUrl?: string; seconds?: number; pending?: boolean };
@@ -16,6 +17,7 @@ export default function Coach() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
+  const [listening, setListening] = useState(false);
   const [error, setError] = useState("");
   const [usage, setUsage] = useState<{ used: number; limit: number } | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
@@ -89,11 +91,15 @@ export default function Coach() {
         <div ref={bottom} />
         {error && <span className="er" role="alert">{error}</span>}
         <div className="send">
-          <input value={text} maxLength={1000} placeholder="Pergunte algo ou grave um áudio" aria-label="Mensagem" disabled={sending}
+          <input value={text} maxLength={1000} placeholder="Digite ou toque no 🎤 e fale" aria-label="Mensagem" disabled={sending}
             onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} />
-          {text.trim() || !canRecord()
-            ? <button className="btn" onClick={send} disabled={sending || !text.trim()}>Enviar</button>
-            : <VoiceRecorder disabled={sending} onDone={sendAudio} onError={setError} />}
+          {canSpeech()
+            ? (listening || !text.trim()
+              ? <SpeechButton base={text} onText={setText} onListening={setListening} onError={setError} disabled={sending} />
+              : <button className="btn" onClick={send} disabled={sending}>Enviar</button>)
+            : text.trim() || !canRecord()
+              ? <button className="btn" onClick={send} disabled={sending || !text.trim()}>Enviar</button>
+              : <VoiceRecorder disabled={sending} onDone={sendAudio} onError={setError} />}
         </div>
         {usage && <span className="mu" style={{ fontSize: 13 }}>Mensagens hoje: {usage.used}/{usage.limit}</span>}
       </section>

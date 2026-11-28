@@ -1,5 +1,5 @@
-:root{--bg:#141a26;--surface:#232b3b;--surface2:#1b2230;--ink:#f1f5f9;--muted:#9aa7bb;--line:#33405a;--brand:#8b5cf6;--brand2:#e11d48;--grad:linear-gradient(135deg,#8b5cf6,#e11d48);--ball:#f59e0b;--ok:#34d399;--danger:#fb7185;--nav-h:64px;--top-bg:rgba(20,26,38,.92);--link:#c4b5fd;color-scheme:dark}
-:root[data-theme=light]{--bg:#f4f6fb;--surface:#ffffff;--surface2:#eceff6;--ink:#161b2a;--muted:#5b667a;--line:#d5dbe8;--top-bg:rgba(244,246,251,.92);--link:#6d28d9;color-scheme:light}
+:root{--bg:#141a26;--surface:#232b3b;--surface2:#1b2230;--ink:#f1f5f9;--muted:#9aa7bb;--line:#33405a;--brand:#8b5cf6;--brand2:#e11d48;--grad:linear-gradient(135deg,#8b5cf6,#e11d48);--ball:#f59e0b;--ok:#34d399;--danger:#fb7185;--nav-h:64px;--top-bg:#141a26;--link:#c4b5fd;color-scheme:dark}
+:root[data-theme=light]{--bg:#f4f6fb;--surface:#ffffff;--surface2:#eceff6;--ink:#161b2a;--muted:#5b667a;--line:#d5dbe8;--top-bg:#f4f6fb;--link:#6d28d9;color-scheme:light}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior-y:none}
@@ -9,7 +9,7 @@ a{color:var(--link)}
 :focus-visible{outline:2px solid #c4b5fd;outline-offset:2px}
 
 /* Casca: topo + conteúdo + navegação inferior (zona do polegar) */
-.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:var(--top-bg);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:var(--top-bg);border-bottom:1px solid var(--line)}
 .top .brand{flex:1;font-size:20px;font-weight:800;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .icon-btn{position:relative;width:44px;height:44px;border-radius:14px;border:0;background:var(--grad);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none}
 .icon-btn.plain{background:var(--surface);color:var(--ink)}
@@ -110,3 +110,4 @@ ul{margin:0;padding-left:18px}
 .rec-go{width:48px;min-height:44px;padding:0;margin-left:auto;flex:none}
 .aud{width:100%;max-width:260px;height:40px;margin-bottom:6px}
 @keyframes pulse{50%{opacity:.25}}
+.mic.rec-on{background:var(--danger);animation:pulse 1s infinite}
