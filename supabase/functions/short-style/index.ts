@@ -1,7 +1,7 @@
 // Estilo e voz dos vídeos para redes sociais. Vale uma vez por compra: depois de escolher, só dá para trocar quando houver uma nova compra (assinatura, renovação ou pacote).
 import { admin, getUserId, json, preflight } from "../_shared/common.ts";
 
-const STYLES = ["narrador", "cinematico", "coach"], VOICES = ["masculina", "feminina", "sem_voz"];
+const STYLES = ["narrador", "cinematico", "coach"], VOICES = ["atlas", "orion", "helios", "sem_voz"];
 
 Deno.serve(async (req) => {
   const pre = preflight(req);
@@ -14,7 +14,7 @@ Deno.serve(async (req) => {
   const { data: ref } = await db.rpc("short_current_ref", { p_user: userId });
   const { data: cur } = await db.from("short_style_choices").select("style, voice, grant_ref").eq("user_id", userId).maybeSingle();
   const locked = !!cur && cur.grant_ref === ref;
-  const state = { style: cur?.style ?? "narrador", voice: cur?.voice ?? "masculina", chosen: !!cur, locked };
+  const state = { style: cur?.style ?? "narrador", voice: cur?.voice ?? "atlas", chosen: !!cur, locked };
 
   if (b.action !== "set") return json(state);
   if (!STYLES.includes(b.style) || !VOICES.includes(b.voice)) return json({ error: "invalid_body" }, 400);

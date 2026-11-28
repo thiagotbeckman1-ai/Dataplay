@@ -14,7 +14,7 @@ import { boxesAt, expandPolygon, maskFrame, outsideBitmap } from "./mask.ts";
 import { pickMoments, type Moment } from "./moments.ts";
 import { detectOthers } from "./privacy.ts";
 import { concatClips, hasAudio, makeSfx, renderClip, renderOutro, type FxOpts, type RenderCfg } from "./render.ts";
-import { isStyle, isVoice, PHRASES, phraseKey, replayIndexes, replayWindow, STYLES, type StyleId, type VoiceId } from "./styles.ts";
+import { END_LINE, HOOK, isStyle, isVoice, phraseKey, replayIndexes, replayWindow, STYLES, type StyleId, type VoiceId } from "./styles.ts";
 
 export type HighlightRow = { id: string; user_id: string; analysis_job_id: string; blur_others: boolean; attempts: number; style?: string; voice?: string };
 const here = dirname(fileURLToPath(import.meta.url));
@@ -39,7 +39,7 @@ export async function runHighlight(row: HighlightRow, d: { db: SupabaseClient; s
     await store.download(video.storage_key, src);
     const duration = await probeDuration(src);
     const dims = await probeSize(src);
-    const styleId: StyleId = isStyle(row.style) ? row.style : "narrador", voice: VoiceId = isVoice(row.voice) ? row.voice : "masculina";
+    const styleId: StyleId = isStyle(row.style) ? row.style : "narrador", voice: VoiceId = isVoice(row.voice) ? row.voice : "atlas";
     const st = STYLES[styleId];
     const moments = pickMoments(res, duration, { maxTotal: st.maxTotal });
     if (!moments.length) throw new PipelineError("no_moments", "Esta análise não tem momentos com segundo apontado para montar o vídeo.", false);
@@ -57,12 +57,11 @@ export async function runHighlight(row: HighlightRow, d: { db: SupabaseClient; s
     const audio = await hasAudio(src);
     const cfgR = renderCfg();
     const sfx = st.sfx ? await makeSfx(dir) : null;
-    const voices = new Map<string, string | null>();
-    /** Frase de narração pré-gravada (Storage: voices/<voz>/<estilo>/<chave>.mp3). Sem o arquivo, o vídeo sai sem narração. */
-    const voiceFile = async (key: string): Promise<string | null> => {
-      if (voice === "sem_voz" || !(key in PHRASES[styleId])) return null;
-      if (!voices.has(key)) { const dest = join(dir, `v_${key}.mp3`); voices.set(key, (await store.downloadIfExists(`voices/${voice}/${styleId}/${key}.mp3`, dest)) ? dest : null); }
-      return voices.get(key) ?? null;
+    /** Frase de narração gravada (arquivo no próprio app). Sem voz escolhida ou sem o arquivo, o vídeo sai sem narração. */
+    const voiceFile = async (key: string | null): Promise<string | null> => {
+      if (!key || voice === "sem_voz") return null;
+      const f = join(here, "../../assets/voices", voice, `${key}.mp3`);
+      try { await stat(f); return f; } catch { return null; }
     };
     const buildMask = async (m: Moment, tag: string, speed = 1) => {
       if (!useMask) return null;
@@ -75,8 +74,8 @@ export async function runHighlight(row: HighlightRow, d: { db: SupabaseClient; s
     const replays = new Set(replayIndexes(moments, st.replays));
     const files: string[] = []; let total = 0;
     for (const [i, m] of moments.entries()) {
-      const fx: FxOpts = { hook: i === 0 ? st.hook : null, pushIn: st.pushIn, swoosh: sfx?.swoosh ?? null };
-      const key = i === 0 && st.hook ? "abertura" : phraseKey(styleId, m);
+      const fx: FxOpts = { hook: i === 0 ? HOOK : null, pushIn: st.pushIn, swoosh: sfx?.swoosh ?? null };
+      const key = i === 0 ? "abertura" : phraseKey(m);
       const nf = await voiceFile(key);
       if (nf) fx.narration = { file: nf, delay: 0.5 };
       await renderClip(src, join(dir, `c${i}.mp4`), m, dims, await buildMask(m, String(i)), audio, dir, cfgR, i, fx);
@@ -84,13 +83,13 @@ export async function runHighlight(row: HighlightRow, d: { db: SupabaseClient; s
       if (replays.has(i)) {
         const w = replayWindow(m), rm: Moment = { ...m, ...w, label: "REPLAY" };
         const rf: FxOpts = { speed: st.slow, label: "REPLAY", swoosh: sfx?.impact ?? null, muteOriginal: true };
-        const rn = await voiceFile("replay");
-        if (rn) rf.narration = { file: rn, delay: 0.3 };
         await renderClip(src, join(dir, `r${i}.mp4`), rm, dims, await buildMask(rm, `r${i}`), audio, dir, cfgR, 100 + i, rf);
         files.push(`r${i}.mp4`); total += (w.end - w.start) / st.slow;
       }
     }
-    await renderOutro(join(dir, "outro.mp4"), dir, cfgR, 2.5, st.endLine, await voiceFile("fim"));
+    const endNarr = await voiceFile("fim");
+    const outroSec = endNarr ? Math.max(2.5, (await probeDuration(endNarr)) + 0.6) : 2.5;
+    await renderOutro(join(dir, "outro.mp4"), dir, cfgR, outroSec, END_LINE, endNarr);
     files.push("outro.mp4");
     const out = join(dir, "final.mp4");
     await concatClips(files, out, dir);
@@ -98,7 +97,7 @@ export async function runHighlight(row: HighlightRow, d: { db: SupabaseClient; s
     const key = `highlights/${row.user_id}/${row.id}.mp4`;
     await store.upload(key, out, "video/mp4");
     const size = (await stat(out)).size;
-    const totalSec = total + 2.5;
+    const totalSec = total + outroSec;
     await db.from("highlight_videos").update({
       status: "completed", storage_key: key, size_bytes: size, duration_seconds: Math.round(totalSec * 10) / 10, moments: moments.map(publicMoment), privacy,
       completed_at: new Date().toISOString(), expires_at: new Date(Date.now() + RETENTION_DAYS * 864e5).toISOString(), locked_at: null, error_code: null, error_message: null,

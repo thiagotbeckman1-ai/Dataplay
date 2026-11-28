@@ -73,11 +73,12 @@ export async function renderClip(src: string, out: string, m: Moment, dims: { w:
 
 /** Cartão final com a marca. */
 export async function renderOutro(out: string, dir: string, cfg: RenderCfg, seconds = 2.5, endLine = "Análise de beach tennis com IA", narration: string | null = null) {
+  await writeFile(join(dir, "end.txt"), wrapLines(endLine, 24));
   const t = (txt: string, size: number, y: number, col = "white") => `drawtext=fontfile=${cfg.fontFile}:text='${txt}':fontsize=${size}:fontcolor=${col}:x=(w-text_w)/2:y=${y}`;
-  const f = `[1:v]scale=320:-1[lg];[0:v][lg]overlay=(W-w)/2:700[o];[o]${t("DataPlay", 96, 1060)},${t(endLine.replace(/[':]/g, ""), 44, 1200)},${t("Feito a partir de quadros do seu vídeo", 34, 1290, "0x94a3b8")}[vout]`;
+  const f = `[1:v]scale=260:-1[lg];[0:v][lg]overlay=(W-w)/2:560[o];[o]drawtext=fontfile=${cfg.fontFile}:textfile=end.txt:fontsize=56:fontcolor=white:line_spacing=14:x=(w-text_w)/2:y=900,${t("DataPlay", 84, 1280)},${t("Análise de beach tennis com IA", 38, 1390, "0x94a3b8")}[vout]`;
   const aud = narration ? ["-i", narration] : ["-f", "lavfi", "-t", String(seconds), "-i", "anullsrc=r=44100:cl=stereo"];
   await ff(["-f", "lavfi", "-t", String(seconds), "-i", `color=c=0x0b0f14:s=${W}x${H}:r=${FPS}`, "-i", cfg.logoFile, ...aud,
-    "-filter_complex", `${f};[2:a]aresample=44100,aformat=channel_layouts=stereo,apad[oa]`, "-map", "[vout]", "-map", "[oa]", "-t", String(seconds), ...ENC, out], dir);
+    "-filter_complex", `${f};[2:a]aresample=44100,aformat=channel_layouts=stereo,adelay=300:all=1,apad[oa]`, "-map", "[vout]", "-map", "[oa]", "-t", String(seconds), ...ENC, out], dir);
 }
 
 export async function concatClips(files: string[], out: string, dir: string) {
