@@ -15,6 +15,12 @@ async function plan(db: Db, code: string) {
   return data;
 }
 
+/** Concede créditos (idempotente pela chave). Erro aqui lança: o evento não é marcado como processado e o Stripe reenvia. */
+async function grant(db: Db, userId: string, amount: number, key: string, desc: string, expires?: string) {
+  const { error } = await db.rpc("grant_credits", { p_user: userId, p_amount: amount, p_key: key, p_desc: desc, ...(expires ? { p_expires: expires } : {}) });
+  if (error) throw new Error(`grant_credits: ${error.code ?? error.message}`);
+}
+
 async function syncSubscription(db: Db, sub: Stripe.Subscription) {
   const m = parseMetadata(sub.metadata);
   if (!m) return null; // não foi criada por nós
@@ -33,14 +39,15 @@ async function activateDayUse(db: Db, s: Stripe.Checkout.Session, m: { userId: s
     provider_subscription_id: String(s.payment_intent), status: "active", starts_at: w.starts, expires_at: w.expires,
   }, { onConflict: CONFLICT, ignoreDuplicates: true });
   if (error) throw error;
-  await db.rpc("grant_credits", { p_user: m.userId, p_amount: p.monthly_credits, p_key: grantKey("dayuse", s.id), p_desc: "Créditos do Day Use" });
+  // Créditos do Day Use valem só durante as 24 h do acesso (expiram junto; a expiração roda de hora em hora no worker).
+  await grant(db, m.userId, p.monthly_credits, grantKey("dayuse", s.id), "Créditos do Day Use (24 h)", w.expires);
 }
 
 async function grantPack(db: Db, s: Stripe.Checkout.Session, m: { userId: string; planCode: string }) {
   const { data: p } = await db.from("plans").select("code, name, kind, monthly_credits, validity_days").eq("code", m.planCode).maybeSingle();
   if (!p || p.kind !== "credit_pack") return;
   const expires = new Date(Date.now() + (p.validity_days ?? 365) * 86400_000).toISOString();
-  await db.rpc("grant_credits", { p_user: m.userId, p_amount: p.monthly_credits, p_key: grantKey("pack", s.id), p_desc: `Créditos do ${p.name}`, p_expires: expires });
+  await grant(db, m.userId, p.monthly_credits, grantKey("pack", s.id), `Créditos do ${p.name}`, expires);
 }
 
 async function handle(event: Stripe.Event, db: Db) {
@@ -64,7 +71,7 @@ async function handle(event: Stripe.Event, db: Db) {
       const m = await syncSubscription(db, await stripe.subscriptions.retrieve(String(subId)));
       if (!m) return;
       const p = await plan(db, m.planCode);
-      await db.rpc("grant_credits", { p_user: m.userId, p_amount: p.monthly_credits, p_key: grantKey("invoice", inv.id), p_desc: `Créditos do plano ${p.name}` });
+      await grant(db, m.userId, p.monthly_credits, grantKey("invoice", inv.id), `Créditos do plano ${p.name}`);
       return;
     }
     case "customer.subscription.updated":

@@ -25,11 +25,6 @@ export const ERROR_TEXT: Record<string, string> = {
   video_expired: "O vídeo original já foi apagado (guardamos por 30 dias). Envie de novo para gerar os melhores momentos.",
   analysis_active: "Esta análise ainda está em andamento. Aguarde terminar para apagar.",
   not_found: "Não encontramos este item.",
-  transcribe_unavailable: "O envio de áudio ainda não está ativado. Digite sua pergunta por enquanto.",
-  transcribe_failed: "Não consegui transcrever o áudio agora. Tente de novo ou digite sua pergunta.",
-  no_speech: "Não ouvi nada no áudio. Tente gravar de novo, mais perto do microfone.",
-  audio_too_large: "O áudio ficou grande demais. Grave até 1 minuto.",
-  invalid_audio: "Esse áudio não pôde ser usado. Tente gravar de novo.",
   style_locked: "Seu estilo já foi escolhido nesta compra. Você poderá trocar na próxima compra ou renovação.",
   internal: "Algo deu errado do nosso lado. Tente de novo em instantes.",
 };

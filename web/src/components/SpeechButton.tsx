@@ -9,34 +9,54 @@ const Ctor = (): (new () => Rec) | null => {
 };
 export const canSpeech = () => typeof window !== "undefined" && !!Ctor();
 
-/** Ditado por voz do próprio navegador (sem servidor e sem chave de API): o texto vai aparecendo no campo enquanto a pessoa fala. */
-export function SpeechButton({ base, onText, onListening, onError, disabled }: {
-  base: string; onText: (t: string) => void; onListening: (on: boolean) => void; onError: (m: string) => void; disabled?: boolean;
+/**
+ * Ditado por voz do próprio navegador (sem servidor, sem chave de API e sem custo): o texto vai aparecendo no campo enquanto a pessoa fala.
+ * Alguns navegadores encerram o ditado após um silêncio; enquanto o botão estiver ligado, abrimos uma nova sessão e mantemos o texto já reconhecido.
+ * Se o navegador não permitir o serviço (ex.: app instalado no iPhone), chama onUnavailable para a tela orientar o uso do microfone do teclado.
+ */
+export function SpeechButton({ base, onText, onListening, onError, onUnavailable, disabled }: {
+  base: string; onText: (t: string) => void; onListening: (on: boolean) => void; onError: (m: string) => void; onUnavailable?: () => void; disabled?: boolean;
 }) {
   const [on, setOn] = useState(false);
   const rec = useRef<Rec | null>(null);
-  useEffect(() => () => rec.current?.abort(), []);
+  const want = useRef(false);
+  useEffect(() => () => { want.current = false; rec.current?.abort(); }, []);
 
-  const start = () => {
-    const C = Ctor(); if (!C) return;
-    const r = new C(); const prefix = base.trim() ? base.trim() + " " : "";
+  const finish = () => { want.current = false; rec.current = null; setOn(false); onListening(false); };
+
+  const begin = (prefix: string) => {
+    const C = Ctor(); if (!C) { finish(); onUnavailable?.(); return; }
+    const r = new C();
+    let heard = "";
     r.lang = "pt-BR"; r.interimResults = true; r.continuous = true;
     r.onresult = (e) => {
       let t = ""; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
+      heard = t;
       onText((prefix + t).slice(0, 1000));
     };
     r.onerror = (e) => {
-      if (e.error === "not-allowed" || e.error === "service-not-allowed") onError("Não consegui usar o microfone. Permita o microfone e o reconhecimento de voz nas configurações do navegador.");
-      else if (e.error === "no-speech") onError("Não ouvi nada. Toque no microfone e fale de novo.");
-      else if (e.error !== "aborted") onError("Não consegui entender o áudio agora. Tente de novo ou digite.");
+      if (e.error === "aborted" || (e.error === "no-speech" && want.current)) return;
+      want.current = false;
+      if (e.error === "service-not-allowed") { onUnavailable?.(); onError(""); }
+      else if (e.error === "not-allowed") onError("Não consegui usar o microfone. Permita o microfone nas configurações do navegador ou use o microfone do teclado.");
+      else onError("Não consegui entender o áudio agora. Tente de novo, digite ou use o microfone do teclado.");
     };
-    r.onend = () => { setOn(false); onListening(false); rec.current = null; };
-    rec.current = r; onError(""); setOn(true); onListening(true);
-    try { r.start(); } catch { setOn(false); onListening(false); }
+    r.onend = () => {
+      if (!want.current) { finish(); return; }
+      const next = (prefix + heard).trim();
+      begin(next ? next + " " : ""); // silêncio encerrou a sessão: continua ouvindo
+    };
+    rec.current = r;
+    try { r.start(); } catch { finish(); onUnavailable?.(); }
   };
-  const stop = () => rec.current?.stop();
+
+  const start = () => {
+    want.current = true; onError(""); setOn(true); onListening(true);
+    begin(base.trim() ? base.trim() + " " : "");
+  };
+  const stop = () => { want.current = false; rec.current?.stop(); };
 
   return on
-    ? <button type="button" className="btn mic rec-on" aria-label="Parar de gravar" onClick={stop}>⏹</button>
+    ? <button type="button" className="btn mic rec-on" aria-label="Parar de ouvir" onClick={stop}>⏹</button>
     : <button type="button" className="btn mic" aria-label="Falar a pergunta" disabled={disabled} onClick={start}>🎤</button>;
 }

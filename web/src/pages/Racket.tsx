@@ -4,6 +4,7 @@ import { callFunction, ERROR_TEXT, uploadFile } from "../lib/api";
 import { useRackets } from "../lib/queries";
 import RacketIdeal from "../components/RacketIdeal";
 import { RacketPhoto } from "../components/RacketPhoto";
+import DeleteRacket from "../components/DeleteRacket";
 
 const IMAGES = ["image/jpeg", "image/png", "image/webp"];
 type Alt = { kind: "catalog"; brand: string; model: string; shape: string; balance: string; weight_grams: number | null; score: number } | { kind: "profile"; label: string };
@@ -97,6 +98,7 @@ export default function Racket() {
                 <button className="btn" onClick={correct}>Buscar de novo com estes dados</button>
               </>
             )}
+            <DeleteRacket key={r.id} id={r.id} name={`${r.brand} ${r.model}`} onDeleted={() => { setSel(null); setFix(false); setError(""); }} />
           </section>
           {ev && (
             <section className="card">

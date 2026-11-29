@@ -10,5 +10,5 @@ O worker busca vídeos `queued`, extrai quadros com ffmpeg, chama a IA e grava o
    - `AI_PROVIDER=anthropic`, `AI_MODEL=claude-sonnet-5-5`, `AI_API_KEY`
    - Opcionais: `STORAGE_BUCKET=dataplay`, `MAX_FRAMES=12`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`
 4. Não precisa de domínio nem porta (é um processo em segundo plano). Deploy → veja **Logs**.
-5. Mapa de calor (opcional): coloque um modelo ONNX de detecção de pessoas (formato YOLOv8) em `/models/person.onnx` e defina `PERSON_MODEL_PATH`. Atenção à licença do modelo (Ultralytics YOLOv8 é AGPL). Sem modelo, a análise roda normalmente e o mapa aparece como indisponível.
+5. Mapa de calor: o `Dockerfile` já baixa o detector YOLOX-s (Apache-2.0, uso comercial permitido) e define `PERSON_MODEL_PATH`. Se o download falhar no build, a análise roda normalmente e o mapa aparece como indisponível.
 6. Custo aproximado: plano Hobby da Railway (~US$5/mês incluindo uso); o worker ocioso consome pouco.

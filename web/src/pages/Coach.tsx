@@ -6,11 +6,8 @@ import { Dashboard } from "./Home";
 import { TopicPie } from "../components/TopicPie";
 import { Rich } from "../components/Rich";
 import { canSpeech, SpeechButton } from "../components/SpeechButton";
-import { canRecord, fmt, VoiceRecorder, type Recorded } from "../components/VoiceRecorder";
 
-type Msg = { role: "user" | "assistant"; content: string; audioUrl?: string; seconds?: number; pending?: boolean };
-
-const toBase64 = (b: Blob) => new Promise<string>((res, rej) => { const f = new FileReader(); f.onload = () => res(String(f.result).split(",")[1] ?? ""); f.onerror = () => rej(f.error); f.readAsDataURL(b); });
+type Msg = { role: "user" | "assistant"; content: string };
 
 export default function Coach() {
   const [convId, setConvId] = useState<string | null>(null);
@@ -53,23 +50,9 @@ export default function Coach() {
     setSending(false);
   };
 
-  const sendAudio = async (r: Recorded) => {
-    if (sending) return;
-    setSending(true); setError("");
-    const audioUrl = URL.createObjectURL(r.blob);
-    setMsgs((m) => [...m, { role: "user", content: "Transcrevendo seu áudio…", audioUrl, seconds: r.seconds, pending: true }]);
-    let q = "";
-    try {
-      q = (await callFunction<{ text: string }>("coach-transcribe", { audio: await toBase64(r.blob), mime: r.mime })).text;
-    } catch (e) {
-      setMsgs((m) => m.slice(0, -1));
-      setError(ERROR_TEXT[(e as { code?: string }).code ?? "internal"] ?? ERROR_TEXT.internal);
-      setSending(false); return;
-    }
-    setMsgs((m) => m.map((x, i) => (i === m.length - 1 ? { ...x, content: q, pending: false } : x)));
-    await ask(q);
-    setSending(false);
-  };
+  // Voz sem custo: ditado do navegador (botão 🎤) ou o microfone do teclado do celular. Nenhum áudio vai ao servidor.
+  const [speechOk, setSpeechOk] = useState(canSpeech);
+  const showMic = speechOk && (listening || !text.trim());
 
   return (
     <>
@@ -86,21 +69,18 @@ export default function Coach() {
       <section className="card chat" aria-live="polite">
         <div className="row"><h2>Conversa</h2><button className="btn ghost" style={{ minHeight: 36 }} onClick={() => { setConvId(null); setMsgs([]); setError(""); }}>Nova conversa</button></div>
         {msgs.length === 0 && <span className="mu">Pergunte sobre técnica, tática, exercícios ou os resultados das suas análises. Só falo do seu jogo com base nos seus vídeos analisados; sem análise concluída, não invento dados.</span>}
-        {msgs.map((m, i) => <div key={i} className={`bb ${m.role}`} style={{ alignSelf: m.role === "user" ? "flex-end" : "flex-start" }}>{m.audioUrl && <audio src={m.audioUrl} controls preload="metadata" className="aud" aria-label={`Áudio de ${fmt(m.seconds ?? 0)}`} />}{m.role === "assistant" ? <Rich text={m.content} /> : m.content}</div>)}
+        {msgs.map((m, i) => <div key={i} className={`bb ${m.role}`} style={{ alignSelf: m.role === "user" ? "flex-end" : "flex-start" }}>{m.role === "assistant" ? <Rich text={m.content} /> : m.content}</div>)}
         {sending && <div className="bb mu">Digitando…</div>}
         <div ref={bottom} />
         {error && <span className="er" role="alert">{error}</span>}
         <div className="send">
-          <input value={text} maxLength={1000} placeholder="Digite ou toque no 🎤 e fale" aria-label="Mensagem" disabled={sending}
-            onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} />
-          {canSpeech()
-            ? (listening || !text.trim()
-              ? <SpeechButton base={text} onText={setText} onListening={setListening} onError={setError} disabled={sending} />
-              : <button className="btn" onClick={send} disabled={sending}>Enviar</button>)
-            : text.trim() || !canRecord()
-              ? <button className="btn" onClick={send} disabled={sending || !text.trim()}>Enviar</button>
-              : <VoiceRecorder disabled={sending} onDone={sendAudio} onError={setError} />}
+          <input value={text} maxLength={1000} placeholder={speechOk ? "Digite ou toque no 🎤 e fale" : "Digite ou use o 🎤 do teclado"} aria-label="Mensagem" disabled={sending}
+            enterKeyHint="send" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} />
+          {showMic
+            ? <SpeechButton base={text} onText={setText} onListening={setListening} onError={setError} onUnavailable={() => setSpeechOk(false)} disabled={sending} />
+            : <button className="btn" onClick={send} disabled={sending || !text.trim()}>Enviar</button>}
         </div>
+        {!speechOk && <span className="mu" style={{ fontSize: 13 }}>Para falar a pergunta, toque no campo e use o microfone do teclado do celular (grátis, o texto aparece no campo).</span>}
         {usage && <span className="mu" style={{ fontSize: 13 }}>Mensagens hoje: {usage.used}/{usage.limit}</span>}
       </section>
     </>
