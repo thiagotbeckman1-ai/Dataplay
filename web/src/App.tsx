@@ -4,6 +4,7 @@ import { Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } fr
 import { useAuth } from "./lib/auth";
 import { supabase } from "./lib/supabase";
 import { useIsAdmin, useProfile, useUnreadCount } from "./lib/queries";
+import { forceUpdate } from "./lib/push";
 import * as Ic from "./lib/icons";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
@@ -32,6 +33,16 @@ const TABS: { to: string; label: string; icon: ReactNode; end?: boolean; go?: bo
   { to: "/profile", label: "Perfil", icon: <Ic.User /> },
 ];
 
+/** Força a busca da versão mais nova do app (útil no app instalado, onde o aviso automático pode demorar). */
+function UpdateNow() {
+  const [busy, setBusy] = useState(false);
+  return (
+    <button disabled={busy} onClick={async () => { setBusy(true); try { await forceUpdate(); } catch { location.reload(); } }}>
+      🔄 {busy ? "Atualizando…" : "Atualizar o app"}
+    </button>
+  );
+}
+
 function Drawer({ onClose }: { onClose: () => void }) {
   const [theme, toggleTheme] = useTheme();
   const { data: admin } = useIsAdmin();
@@ -57,6 +68,7 @@ function Drawer({ onClose }: { onClose: () => void }) {
         {admin && (<><h3>Administração</h3>{link("/?tab=searchin", <Ic.User />, "Painel DataPlay")}</>)}
         <div style={{ flex: 1 }} />
         <button onClick={toggleTheme}>{theme === "dark" ? "☀️ Tema claro" : "🌙 Tema escuro"}</button>
+        <UpdateNow />
         <button onClick={async () => { await supabase.auth.signOut(); onClose(); nav("/login"); }}><Ic.Logout />Sair</button>
       </nav>
     </>

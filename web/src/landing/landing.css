@@ -3,7 +3,7 @@ html:has(.lp){scroll-behavior:smooth}
 .lp{min-height:100vh;background:radial-gradient(1200px 600px at 80% -10%,rgba(139,92,246,.22),transparent 60%),radial-gradient(900px 500px at -10% 20%,rgba(225,29,72,.12),transparent 60%),var(--bg)}
 .lp [id]{scroll-margin-top:84px}
 
-.lp-nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:16px;padding:calc(10px + var(--safe-top, env(safe-area-inset-top))) max(16px,calc((100vw - 1120px)/2)) 10px;background:rgba(20,26,38,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.lp-nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:16px;padding:calc(10px + var(--safe-top, env(safe-area-inset-top)) + var(--top-extra, 0px)) max(16px,calc((100vw - 1120px)/2)) 10px;background:rgba(20,26,38,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 :root[data-theme=light] .lp-nav{background:rgba(244,246,251,.85)}
 .lp-logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
 .lp-logo span{display:flex;flex-direction:column;line-height:1.1}

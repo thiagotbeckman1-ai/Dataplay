@@ -11,6 +11,7 @@ import { skillRows } from "../lib/skills";
 import { HighlightCard } from "../components/HighlightCard";
 
 const ACTIVE = ["awaiting_upload", "queued", "processing"];
+const fmtDistance = (m: number) => (!Number.isFinite(m) ? "–" : m >= 1000 ? `${(m / 1000).toFixed(2).replace(".", ",")} km` : `${Math.round(m)} m`);
 const mmss = (n: number) => `${Math.floor(n / 60)}:${String(Math.round(n % 60)).padStart(2, "0")}`;
 
 function line(x: unknown): string {
@@ -88,6 +89,12 @@ export default function AnalysisDetail() {
           {heat && heat.seconds?.length > 0 ? (
             <section className="card"><h2>Mapa de calor</h2>
               <HeatMap data={heat} />
+              {(all.distance_m?.status === "calculated" || all.sprints?.status === "calculated") && (
+                <div className="kpis">
+                  {all.distance_m?.status === "calculated" && <div className="kpi"><b>{fmtDistance(Number(all.distance_m.value))}</b><span>distância percorrida (trechos rastreados)</span></div>}
+                  {all.sprints?.status === "calculated" && <div className="kpi"><b>{String(all.sprints.value)}</b><span>arrancadas (≥ 3 m/s)</span></div>}
+                </div>
+              )}
               <ZoneBars data={heat} />
               <span className="mu">{all.court_heatmap.value}. Quanto mais forte a cor, mais tempo você ficou ali. Posições estimadas pelos pés, a partir da marcação da quadra.</span>
             </section>

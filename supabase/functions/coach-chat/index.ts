@@ -52,7 +52,9 @@ Deno.serve(async (req) => {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": Deno.env.get("AI_API_KEY")!, "anthropic-version": "2023-06-01" },
       body: JSON.stringify({
-        model: Deno.env.get("AI_MODEL"), max_tokens: 700, system: buildSystem(formatContext(profile, results, racket)),
+        // O modelo raciocina antes de responder e esse raciocínio conta no max_tokens: com 700 a resposta saía cortada.
+        // effort "low" deixa o raciocínio curto (chat); o tamanho da resposta é limitado pelo prompt (~150 palavras).
+        model: Deno.env.get("AI_MODEL"), max_tokens: 4000, output_config: { effort: "low" }, system: buildSystem(formatContext(profile, results, racket)),
         messages: [...history, { role: "user", content: text }],
       }),
       signal: AbortSignal.timeout(30_000),
@@ -61,6 +63,7 @@ Deno.serve(async (req) => {
     const out = await res.json();
     const reply = (out.content ?? []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("\n").trim();
     if (!reply) throw new Error("ai_empty");
+    if (out.stop_reason === "max_tokens") console.error("coach-chat truncada", out.usage?.output_tokens);
 
     const now = Date.now();
     const { error: saveErr } = await db.from("ai_messages").insert([

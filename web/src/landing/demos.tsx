@@ -40,27 +40,27 @@ export function AppScreen({ title, children }: { title: string; children: ReactN
   );
 }
 
-const Chip = ({ children, warn }: { children: ReactNode; warn?: boolean }) => <span className={`chip${warn ? " warn" : ""}`}>{children}</span>;
 
 export function DemoReport() {
   return (
     <AppScreen title="Relatório">
       <section className="card">
-        <span className="mu" style={{ fontSize: 13 }}>Análise 3 · 12 min de jogo</span>
+        <h2>Análise 3</h2>
+        <b style={{ color: "var(--brand)" }}>Concluída</b>
+      </section>
+      <section className="card">
         <h2>Resumo</h2>
         <span>Boa leitura de jogo perto da rede e voleios firmes. O saque perde profundidade quando você acelera; a devolução de bolas altas chega atrasada.</span>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}><Chip>Distância 1,2 km</Chip><Chip>18 arrancadas</Chip><Chip warn>Velocidade do saque: não medida</Chip></div>
-      </section>
-      <section className="card">
-        <h2>Por habilidade</h2>
         <SkillRadar rows={SKILLS} />
-        <span className="mu" style={{ fontSize: 12 }}>Verde: pontos fortes · Âmbar: oportunidades</span>
       </section>
       <section className="card">
+        <b>Ver análise completa, com os segundos apontados</b>
         <h2>Pontos fortes</h2>
-        <ul><li>Voleio de forehand bem posicionado (aos 2:14)</li><li>Boa cobertura do meio da quadra com a dupla (aos 5:40)</li></ul>
-        <h2>Para melhorar</h2>
-        <ul><li>Saque curto quando você acelera o movimento (aos 3:02)</li><li>Devolução de bola alta chega atrasada (aos 7:18)</li></ul>
+        <ul><li>Voleio de forehand bem posicionado (2:14)</li><li>Boa cobertura do meio da quadra com a dupla (5:40)</li></ul>
+        <h2>Oportunidades de evolução</h2>
+        <ul><li>Saque curto quando você acelera o movimento (3:02)</li><li>Devolução de bola alta chega atrasada (7:18)</li></ul>
+        <h2>Exercícios recomendados</h2>
+        <ul><li>Saque com 70% da força mirando o fundo</li></ul>
       </section>
     </AppScreen>
   );
@@ -70,19 +70,14 @@ export function DemoHeat() {
   return (
     <AppScreen title="Mapa de calor">
       <section className="card">
-        <h2>Onde você jogou</h2>
+        <h2>Mapa de calor</h2>
         <HeatMap data={HEAT} />
-        <span className="mu" style={{ fontSize: 13 }}>Quanto mais forte a cor, mais tempo você ficou ali. Calculado pelo rastreamento dos seus pés no vídeo.</span>
-      </section>
-      <section className="card">
-        <h2>Tempo por zona</h2>
-        <ZoneBars data={HEAT} />
-      </section>
-      <section className="card">
         <div className="kpis">
-          <div className="kpi"><b>1,2 km</b><span>distância percorrida</span></div>
-          <div className="kpi"><b>18</b><span>arrancadas</span></div>
+          <div className="kpi"><b>1,24 km</b><span>distância percorrida (trechos rastreados)</span></div>
+          <div className="kpi"><b>18</b><span>arrancadas (≥ 3 m/s)</span></div>
         </div>
+        <ZoneBars data={HEAT} />
+        <span className="mu" style={{ fontSize: 13 }}>690s rastreados (96% do vídeo). Quanto mais forte a cor, mais tempo você ficou ali. Posições estimadas pelos pés, a partir da marcação da quadra.</span>
       </section>
     </AppScreen>
   );
@@ -144,28 +139,48 @@ export function DemoShorts() {
   );
 }
 
+/** Mini gráfico de linha, como o Spark da tela Evolução. */
+function Spark({ values }: { values: number[] }) {
+  const w = 70, h = 24, max = 100;
+  const pts = values.map((v, i) => `${(i / (values.length - 1)) * w},${h - (v / max) * h}`).join(" ");
+  return <svg width={w} height={h} aria-hidden="true"><polyline points={pts} fill="none" stroke="var(--link)" strokeWidth={2} /></svg>;
+}
+
 export function DemoEvolution() {
-  const weeks = [42, 48, 46, 55, 61, 66];
+  const rows = [
+    { label: "Voleio", trend: "↗ melhorou (+25 pontos)", color: "var(--ok)", pts: [40, 50, 65] },
+    { label: "Saque", trend: "→ estável", color: "var(--muted)", pts: [50, 45, 55] },
+    { label: "Devolução", trend: "↘ caiu (−20 pontos)", color: "var(--ball)", pts: [60, 50, 40] },
+  ];
   return (
     <AppScreen title="Evolução">
       <section className="card">
-        <h2>Pontos fortes por análise</h2>
-        <div className="chart" aria-label="Gráfico de evolução de exemplo">
-          {weeks.map((v, i) => <div key={i} className="col"><i style={{ height: `${v}%`, background: "var(--grad)", borderRadius: 6 }} /></div>)}
-        </div>
-        <span className="mu" style={{ fontSize: 13 }}>Análises 1 a 6</span>
+        <h2>Por habilidade</h2>
+        <span className="mu" style={{ fontSize: 12 }}>Parcela de pontos fortes entre o que a IA observou em cada vídeo.</span>
+        {rows.map((r) => (
+          <div key={r.label} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 4, alignItems: "center" }}>
+            <div><b>{r.label}</b> <span style={{ color: r.color, fontSize: 13 }}>{r.trend}</span></div>
+            <Spark values={r.pts} />
+          </div>
+        ))}
       </section>
       <section className="card">
-        <h2>Meta</h2>
-        <span>Passar mais tempo perto da rede: <b>45%</b> do tempo</span>
-        <div className="bar"><i style={{ width: "78%" }} /></div>
-        <span className="mu" style={{ fontSize: 13 }}>Você está em 35%. Faltam 10 pontos.</span>
+        <h2>Posição medida em quadra</h2>
+        <table style={{ width: "100%", fontSize: 13, borderCollapse: "collapse" }}>
+          <thead><tr className="mu" style={{ textAlign: "left" }}><th>Vídeo</th><th>Rede</th><th>Meio</th><th>Fundo</th></tr></thead>
+          <tbody><tr><td>Análise 1</td><td>28%</td><td>30%</td><td>42%</td></tr><tr><td>Análise 2</td><td>33%</td><td>31%</td><td>36%</td></tr><tr><td>Análise 3</td><td>41%</td><td>29%</td><td>30%</td></tr></tbody>
+        </table>
       </section>
       <section className="card">
-        <h2>Plano de treino da semana</h2>
-        <label className="check"><input type="checkbox" checked readOnly /> 3 séries de voleio na rede</label>
-        <label className="check"><input type="checkbox" readOnly /> 20 saques mirando o fundo</label>
-        <span className="mu" style={{ fontSize: 13 }}>2 de 3 treinos feitos · lembrete às 18h</span>
+        <h2>Suas metas</h2>
+        <b>Tempo na rede: pelo menos 50%</b>
+        <div className="bar"><i style={{ width: "82%" }} /></div>
+        <span className="mu" style={{ fontSize: 13 }}>Última medição: 41% · 82% do caminho</span>
+      </section>
+      <section className="card">
+        <h2>Treino · esta semana</h2>
+        <span>2 de 3 treinos feitos</span>
+        <span className="mu" style={{ fontSize: 13 }}>Lembrete às 18h se a semana atrasar.</span>
       </section>
     </AppScreen>
   );

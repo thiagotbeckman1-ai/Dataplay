@@ -86,6 +86,13 @@ export function HighlightCard({ analysisId, hasCorners, title }: { analysisId: s
             <button className="btn ghost" disabled={busy} onClick={request}>Gerar de novo</button>
           </div>
           <button className="btn ghost" disabled={!media.data} onClick={download}>Baixar o arquivo{row.size_bytes ? ` (${(row.size_bytes / 1048576).toFixed(1).replace(".", ",")} MB)` : ""}</button>
+          {sty.data && (
+            <details>
+              <summary style={{ cursor: "pointer", fontWeight: 600 }}>Estilo e voz do narrador</summary>
+              <div style={{ marginTop: 8 }}><ShortStylePicker state={sty.data} style={style} voice={voice} onStyle={setPickStyle} onVoice={setPickVoice} disabled={busy} /></div>
+              {!sty.data.locked && <span className="mu" style={{ fontSize: 13 }}>Escolha e toque em "Gerar de novo" para montar o vídeo com o novo estilo.</span>}
+            </details>
+          )}
           {row.privacy?.reason && <span className="mu" style={{ fontSize: 13 }}>{row.privacy.reason}</span>}
           {row.privacy?.outside_court && <span className="mu" style={{ fontSize: 13 }}>Desfoque aplicado ao redor da quadra{row.privacy.other_players ? " e nos rostos dos outros jogadores" : ""}. É automático e pode falhar em alguns quadros: confira antes de publicar.</span>}
           <details><summary className="mu" style={{ cursor: "pointer" }}>O que entrou no vídeo</summary>

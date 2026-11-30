@@ -13,10 +13,34 @@ export function registerServiceWorker() {
         w?.addEventListener("statechange", () => { if (w.state === "installed") announce(w); });
       });
       setInterval(() => reg.update().catch(() => {}), 30 * 60 * 1000); // procura versão nova a cada 30 min
+      // No app instalado o iPhone "congela" a página em segundo plano e o intervalo não roda: confere ao voltar para o app.
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
     }).catch(() => {});
   });
   let reloading = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloading) { reloading = true; location.reload(); } });
+}
+
+/**
+ * Botão "Atualizar o app": busca a versão nova agora e recarrega. Se houver uma versão esperando, ativa-a;
+ * senão limpa a casca guardada pelo service worker e recarrega da rede. Nunca apaga dados da conta.
+ * Devolve "updated" se aplicou uma versão nova ou "reloaded" se só recarregou.
+ */
+export async function forceUpdate(): Promise<"updated" | "reloaded"> {
+  const reg = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration() : undefined;
+  if (reg) {
+    await reg.update().catch(() => {});
+    const w = reg.waiting ?? (await new Promise<ServiceWorker | null>((res) => {
+      const inst = reg.installing;
+      if (!inst) return res(null);
+      const t = setTimeout(() => res(null), 8000);
+      inst.addEventListener("statechange", () => { if (inst.state === "installed") { clearTimeout(t); res(reg.waiting ?? inst); } });
+    }));
+    if (w && navigator.serviceWorker.controller) { w.postMessage({ type: "SKIP_WAITING" }); return "updated"; } // controllerchange recarrega
+  }
+  if ("caches" in window) { const keys = await caches.keys(); await Promise.all(keys.map((k) => caches.delete(k))); }
+  location.reload();
+  return "reloaded";
 }
 
 export type PushState = "unsupported" | "needs-install" | "not-configured" | "denied" | "off" | "on";

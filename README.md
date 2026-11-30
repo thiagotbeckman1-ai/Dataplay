@@ -57,7 +57,7 @@ Migrations numeradas de `0001` a `0021`. Pontos principais: RLS em todas as tabe
 
 **Edge Functions (Supabase → Edge Functions → Secrets):** `AI_PROVIDER=anthropic`, `AI_API_KEY`, `AI_MODEL`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SITE_URL`. Opcionais: `STORAGE_BUCKET` (padrão `dataplay`), `VIDEO_RETENTION_DAYS` (30), `RACKET_ID_DAILY_LIMIT` (10), `HIGHLIGHT_DAILY_LIMIT` (5).
 
-**Worker (Railway → Variables):** `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL` (padrão `claude-sonnet-5-5`). Opcionais: `MAX_FRAMES` (12), `FRAME_WIDTH` (768), `AI_MAX_OUTPUT_TOKENS` (6000), `MAX_ATTEMPTS` (3), `STALE_SECONDS` (900), `POLL_MS` (5000), `TRACK_FPS` (5), `TRACK_MAX_SECONDS` (300), `TRACK_MIN_SCORE` (0.35), `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT`, `FONT_FILE`, `LOGO_FILE`. O `Dockerfile` baixa o detector **YOLOX-s (Apache-2.0)** e define `PERSON_MODEL_PATH`/`PERSON_MODEL_FORMAT`; sem o modelo, o mapa de calor fica "indisponível" e o resto funciona.
+**Worker (Railway → Variables):** `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL` (padrão `claude-sonnet-5-5`). Opcionais: `MAX_FRAMES` (12), `FRAME_WIDTH` (768), `AI_MAX_OUTPUT_TOKENS` (16000; o raciocínio do modelo conta nesse limite), `MAX_ATTEMPTS` (3), `STALE_SECONDS` (900), `POLL_MS` (5000), `TRACK_FPS` (5), `TRACK_MAX_SECONDS` (300), `TRACK_MIN_SCORE` (0.35), `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT`, `FONT_FILE`, `LOGO_FILE`. O `Dockerfile` baixa o detector **YOLOX-s (Apache-2.0)** e define `PERSON_MODEL_PATH`/`PERSON_MODEL_FORMAT`; sem o modelo, o mapa de calor fica "indisponível" e o resto funciona.
 
 Segredos nunca vão para o repositório nem para o chat: cole direto no painel de cada serviço.
 

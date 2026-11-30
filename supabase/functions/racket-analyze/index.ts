@@ -67,7 +67,7 @@ Deno.serve(async (req) => {
         method: "POST",
         headers: { "content-type": "application/json", "x-api-key": Deno.env.get("AI_API_KEY")!, "anthropic-version": "2023-06-01" },
         body: JSON.stringify({
-          model: Deno.env.get("AI_MODEL"), max_tokens: 2000, system: SYSTEM,
+          model: Deno.env.get("AI_MODEL"), max_tokens: 8000, output_config: { effort: "low" }, system: SYSTEM, // raciocínio conta no max_tokens
           tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 3, user_location: { type: "approximate", country: "BR", timezone: "America/Belem" } }],
           messages,
         }),

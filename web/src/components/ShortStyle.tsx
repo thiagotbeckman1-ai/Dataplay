@@ -24,18 +24,16 @@ export const voiceName = (v: VoiceId) => VOICES.find((x) => x.id === v)?.name ??
 export function ShortStylePicker({ state, style, voice, onStyle, onVoice, disabled }: {
   state: StyleState; style: StyleId; voice: VoiceId; onStyle: (s: StyleId) => void; onVoice: (v: VoiceId) => void; disabled?: boolean;
 }) {
-  if (state.locked) return (
-    <div className="mu" style={{ fontSize: 14 }}>
-      Seu estilo: <b>{styleName(state.style)}</b> · <b>{voiceName(state.voice)}</b>.<br />
-      Você pode trocar quando fizer uma nova compra ou renovar o plano.
-    </div>
-  );
+  // Travado: mostra as mesmas opções (com a prévia de voz), marcando a escolha atual, para a pessoa ver o que existe.
+  const locked = state.locked;
+  if (locked) { style = state.style; voice = state.voice; }
   return (
     <fieldset style={{ border: 0, padding: 0, margin: 0, display: "grid", gap: 8, minWidth: 0 }} disabled={disabled}>
+      {locked && <span className="chip warn" style={{ justifySelf: "start" }}>Escolha atual: {styleName(state.style)} · {voiceName(state.voice)}. Troca liberada na próxima compra ou renovação.</span>}
       <legend style={{ fontWeight: 700, marginBottom: 4 }}>Escolha o estilo do seu vídeo</legend>
       {STYLES.map((s) => (
         <label key={s.id} className={`opt${style === s.id ? " on" : ""}`}>
-          <input type="radio" name="short-style" className="sr" checked={style === s.id} onChange={() => onStyle(s.id)} />
+          <input type="radio" name="short-style" className="sr" disabled={locked} checked={style === s.id} onChange={() => onStyle(s.id)} />
           <span style={{ fontSize: 24 }} aria-hidden="true">{s.icon}</span>
           <span><b>{s.name}</b><br /><span className="mu" style={{ fontSize: 13, fontWeight: 500 }}>{s.text}</span></span>
         </label>
@@ -44,13 +42,13 @@ export function ShortStylePicker({ state, style, voice, onStyle, onVoice, disabl
       {VOICES.map((v) => (
         <div key={v.id} className={`opt${voice === v.id ? " on" : ""}`} style={{ cursor: "default" }}>
           <label style={{ flex: 1, display: "flex", flexDirection: "row", alignItems: "center", gap: 12, cursor: "pointer", fontWeight: 600 }}>
-            <input type="radio" name="short-voice" className="sr" checked={voice === v.id} onChange={() => onVoice(v.id)} />
+            <input type="radio" name="short-voice" className="sr" disabled={locked} checked={voice === v.id} onChange={() => onVoice(v.id)} />
             <span><b>{v.name}</b><br /><span className="mu" style={{ fontSize: 13, fontWeight: 500 }}>{v.text}</span></span>
           </label>
           {v.id !== "sem_voz" && <Preview voice={v.id} />}
         </div>
       ))}
-      <span className="mu" style={{ fontSize: 13 }}>Você escolhe uma vez por compra (assinatura, renovação ou pacote). Na próxima compra, pode trocar.</span>
+      {!locked && <span className="mu" style={{ fontSize: 13 }}>Você escolhe uma vez por compra (assinatura, renovação ou pacote). Na próxima compra, pode trocar.</span>}
     </fieldset>
   );
 }

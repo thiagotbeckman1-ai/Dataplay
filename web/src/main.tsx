@@ -19,6 +19,9 @@ function fixSafeTop() {
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const standalone = (navigator as Navigator & { standalone?: boolean }).standalone === true || matchMedia("(display-mode: standalone)").matches;
   if (!ios || !standalone) return;
+  // O iOS (26+) desfoca uma faixa logo abaixo da barra de status nos apps instalados e cobria a metade de cima
+  // do menu, da logo e do sino. Um respiro extra tira o conteúdo do cabeçalho dessa faixa.
+  document.documentElement.style.setProperty("--top-extra", "26px");
   const probe = document.createElement("div");
   probe.style.cssText = "position:fixed;top:0;height:env(safe-area-inset-top);visibility:hidden;pointer-events:none";
   document.body.appendChild(probe);

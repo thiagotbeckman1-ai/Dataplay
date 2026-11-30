@@ -33,7 +33,7 @@ function pickUser(dets: Det[], tap: Pt): number {
     }
   });
   if (best >= 0) return best;
-  let dist = 0.1; // até 10% do quadro de distância do centro da caixa
+  let dist = 0.15; // até 15% do quadro de distância do centro da caixa
   dets.forEach((d, i) => {
     const m = Math.hypot((d.x1 + d.x2) / 2 - tap.x, (d.y1 + d.y2) / 2 - tap.y);
     if (m < dist) { dist = m; best = i; }
@@ -75,9 +75,11 @@ function pass(seq: Sample[], H: Mat3, userIdx: number): UserPoint[] {
 
 export function trackUser(samples: Sample[], H: Mat3, tr: Tracking): TrackResult {
   if (samples.length < 3) return { ok: false, reason: "Poucos quadros para rastrear." };
-  let k = 0;
-  samples.forEach((s, i) => { if (Math.abs(s.t - tr.frameTime) < Math.abs(samples[k].t - tr.frameTime)) k = i; });
-  const idx = pickUser(samples[k].dets, tr.player);
+  // Quadro de referência: o mais próximo do toque em que o detector achou alguém no ponto marcado.
+  // O detector pode falhar justamente naquele quadro (desfoque, oclusão), então tentamos até ~2 s antes e depois.
+  const order = samples.map((s, i) => ({ i, d: Math.abs(s.t - tr.frameTime) })).filter((x) => x.d <= 2.05).sort((a, b) => a.d - b.d);
+  let k = order[0]?.i ?? 0, idx = -1;
+  for (const o of order) { const j = pickUser(samples[o.i].dets, tr.player); if (j >= 0) { k = o.i; idx = j; break; } }
   if (idx < 0) return { ok: false, reason: "Não encontramos o jogador no ponto marcado (talvez esteja cortado ou muito pequeno no vídeo)." };
   const reference = foot(H, samples[k].dets[idx]);
   if (!reference) return { ok: false, reason: "Marcação da quadra inválida." };

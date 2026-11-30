@@ -9,7 +9,7 @@ a{color:var(--link)}
 :focus-visible{outline:2px solid #c4b5fd;outline-offset:2px}
 
 /* Casca: topo + conteúdo + navegação inferior (zona do polegar) */
-.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:calc(10px + var(--safe-top, env(safe-area-inset-top))) 16px 10px;background:var(--top-bg);border-bottom:1px solid var(--line)}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:calc(10px + var(--safe-top, env(safe-area-inset-top)) + var(--top-extra, 0px)) 16px 10px;background:var(--top-bg);border-bottom:1px solid var(--line)}
 .top .brand{flex:1;font-size:20px;font-weight:800;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .icon-btn{position:relative;width:44px;height:44px;border-radius:14px;border:0;background:var(--grad);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none}
 .icon-btn.plain{background:var(--surface);color:var(--ink)}
@@ -24,7 +24,7 @@ main,.narrow{max-width:720px;margin:0 auto;padding:16px 16px calc(var(--nav-h) +
 .tab.go span.pill{color:#fff;width:56px;height:56px;border-radius:50%;background:var(--grad);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(225,29,72,.35)}
 .tab.go svg{width:26px;height:26px}
 .scrim{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.55)}
-.menu{position:fixed;top:0;bottom:0;left:0;z-index:31;width:min(84vw,320px);background:var(--surface);color:var(--ink);border-right:1px solid var(--line);padding:calc(16px + var(--safe-top, env(safe-area-inset-top))) 12px 16px;display:flex;flex-direction:column;gap:4px;overflow-y:auto}
+.menu{position:fixed;top:0;bottom:0;left:0;z-index:31;width:min(84vw,320px);background:var(--surface);color:var(--ink);border-right:1px solid var(--line);padding:calc(16px + var(--safe-top, env(safe-area-inset-top)) + var(--top-extra, 0px)) 12px 16px;display:flex;flex-direction:column;gap:4px;overflow-y:auto}
 .menu h3{margin:14px 12px 4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#7c3aed}
 .menu .who{margin:0 12px 8px;color:var(--muted);font-size:13px}
 .menu a,.menu button{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 12px;border-radius:12px;border:0;background:transparent;color:var(--ink);font:inherit;font-weight:500;text-decoration:none;cursor:pointer;text-align:left}

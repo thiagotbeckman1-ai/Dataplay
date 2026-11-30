@@ -40,7 +40,7 @@ export async function measureMovement(file: string, rawTracking: unknown, cfg: M
     if (!tr.ok) return { ok: false, reason: tr.reason };
     const movement = computeMovement(tr.points, tr.samples, cfg.fps);
     if (!movement) return { ok: false, reason: "Poucos quadros com o jogador rastreado." };
-    if (movement.trackedFraction < 0.4) return { ok: false, reason: `O jogador foi rastreado em apenas ${Math.round(movement.trackedFraction * 100)}% do vídeo (câmera em movimento, jogador pequeno ou muitas oclusões).` };
+    if (movement.trackedFraction < 0.25) return { ok: false, reason: `O jogador foi rastreado em apenas ${Math.round(movement.trackedFraction * 100)}% do vídeo (câmera em movimento, jogador pequeno ou muitas oclusões).` };
     return { ok: true, movement, summary: movementSummary(movement, tr.reference), fps: cfg.fps, analyzedSeconds: Math.round(samples.length / cfg.fps) };
   } catch (e) {
     return { ok: false, reason: `Falha no rastreamento (${e instanceof Error ? e.message.slice(0, 80) : "erro"}).` };
