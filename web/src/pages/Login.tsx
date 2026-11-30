@@ -36,7 +36,7 @@ export default function Login() {
       {msg && <span className={msg.ok ? "ok" : "er"} role="alert">{msg.t}</span>}
       <button className="btn" disabled={busy}>{busy ? "Entrando…" : "Entrar"}</button>
       <button type="button" className="btn ghost" onClick={reset}>Esqueci minha senha</button>
-      <p style={{ textAlign: "center" }}><Link to="/signup">Ainda não tenho conta</Link></p>
+      <p style={{ textAlign: "center" }}><Link to="/signup">Ainda não tenho conta</Link> · <Link to="/">Conhecer o DataPlay</Link></p>
       <InstallCard />
     </form>
   );

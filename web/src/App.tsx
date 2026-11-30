@@ -1,5 +1,5 @@
 import { useTheme } from "./lib/theme";
-import { useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "./lib/auth";
 import { supabase } from "./lib/supabase";
@@ -20,6 +20,9 @@ import { UpdateBanner } from "./components/UpdateBanner";
 import Notifications from "./pages/Notifications";
 import Evolution from "./pages/Evolution";
 import Training from "./pages/Training";
+
+// Página inicial pública: carregada só para quem não está logado (não pesa no app).
+const Landing = lazy(() => import("./pages/Landing"));
 
 const TABS: { to: string; label: string; icon: ReactNode; end?: boolean; go?: boolean }[] = [
   { to: "/", label: "Início", icon: <Ic.Home />, end: true },
@@ -67,7 +70,9 @@ function Shell() {
   const unread = useUnreadCount();
   useEffect(() => { window.scrollTo(0, 0); }, [loc.pathname]);
   if (loading) return <p className="center mu">Carregando…</p>;
-  if (!session) return <Navigate to="/login" replace />;
+  if (!session) return loc.pathname === "/"
+    ? <Suspense fallback={<p className="center mu">Carregando…</p>}><Landing /></Suspense>
+    : <Navigate to="/login" replace />;
   const n = unread.data ?? 0;
   return (
     <div className="app">
