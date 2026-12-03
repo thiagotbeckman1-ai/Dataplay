@@ -44,6 +44,7 @@ Todas validam o token do usuário no código (publicadas com `verify_jwt` deslig
 | `racket-upload-url`, `racket-analyze`, `racket-delete` | Raquete por foto |
 | `coach-chat` | Treinador virtual |
 | `billing-checkout`, `billing-portal`, `stripe-webhook` | Pagamentos (o webhook verifica a assinatura do Stripe) |
+| `admin` | Painel GTS: visão geral, dar créditos e excluir conta (só `ADMIN_EMAILS` ou a tabela `admins`) |
 
 Código compartilhado em `_shared/`. `court.ts` e `athlete.ts` têm a fonte da verdade em `worker/src` e são copiados para `supabase/functions/_shared` e `web/src/lib` por `scripts/sync-shared.sh` (um teste falha se divergirem).
 
