@@ -57,11 +57,11 @@ export async function renderClip(src: string, out: string, m: Moment, dims: { w:
       : `[b]scale=${fw}:${fh}[fg]`,
     fx.pushIn ? `[fg]scale=w='trunc(${fw}*(1+${fx.pushIn}*t/${dur})/2)*2':h='trunc(${fh}*(1+${fx.pushIn}*t/${dur})/2)*2':eval=frame,crop=${fw}:${fh}[fgz]` : `[fg]null[fgz]`,
     `[bg][fgz]overlay=(W-w)/2:(H-h)/2[v0]`,
-    `[v0]drawtext=fontfile=${cfg.fontFile}:textfile=lab${idx}.txt:fontsize=40:fontcolor=${color(m)}:x=(w-text_w)/2:y=${labY}:box=1:boxcolor=black@0.6:boxborderw=16[v1]`,
-    `[v1]drawtext=fontfile=${cfg.fontFile}:textfile=cap${idx}.txt:fontsize=46:fontcolor=white:line_spacing=10:x=(w-text_w)/2:y=${capY}:box=1:boxcolor=black@0.6:boxborderw=18[v2]`,
+    `[v0]drawtext=fontfile=${cfg.fontFile}:expansion=none:textfile=lab${idx}.txt:fontsize=40:fontcolor=${color(m)}:x=(w-text_w)/2:y=${labY}:box=1:boxcolor=black@0.6:boxborderw=16[v1]`,
+    `[v1]drawtext=fontfile=${cfg.fontFile}:expansion=none:textfile=cap${idx}.txt:fontsize=46:fontcolor=white:line_spacing=10:x=(w-text_w)/2:y=${capY}:box=1:boxcolor=black@0.6:boxborderw=18[v2]`,
     `[${li}:v]scale=110:-1[lg];[v2][lg]overlay=40:56[v3]`,
-    `[v3]drawtext=fontfile=${cfg.fontFile}:text=DataPlay:fontsize=52:fontcolor=white:x=170:y=76:shadowcolor=black@0.7:shadowx=2:shadowy=2[v4]`,
-    fx.hook ? `[v4]drawtext=fontfile=${cfg.fontFile}:textfile=hook${idx}.txt:fontsize=64:fontcolor=white:line_spacing=12:x=(w-text_w)/2:y=300:box=1:boxcolor=0xe11d48@0.85:boxborderw=22:enable='lt(t,2.2)'[vout]` : `[v4]null[vout]`,
+    `[v3]drawtext=fontfile=${cfg.fontFile}:expansion=none:text=DataPlay:fontsize=52:fontcolor=white:x=170:y=76:shadowcolor=black@0.7:shadowx=2:shadowy=2[v4]`,
+    fx.hook ? `[v4]drawtext=fontfile=${cfg.fontFile}:expansion=none:textfile=hook${idx}.txt:fontsize=64:fontcolor=white:line_spacing=12:x=(w-text_w)/2:y=300:box=1:boxcolor=0xe11d48@0.85:boxborderw=22:enable='lt(t,2.2)'[vout]` : `[v4]null[vout]`,
     useOrig ? `[0:a]afade=t=in:d=0.2,afade=t=out:st=${Math.max(0, dur - 0.4)}:d=0.4,aresample=44100,aformat=channel_layouts=stereo,volume=${fx.narration ? 0.5 : 1}[ao]` : `[${ai}:a]aformat=channel_layouts=stereo[ao]`,
     ...(fx.narration ? [`[${ni}:a]aresample=44100,aformat=channel_layouts=stereo,adelay=${Math.round(fx.narration.delay * 1000)}:all=1,volume=1.6[an]`] : []),
     ...(fx.swoosh ? [`[${si}:a]aresample=44100,aformat=channel_layouts=stereo,volume=0.5[as]`] : []),
@@ -74,8 +74,8 @@ export async function renderClip(src: string, out: string, m: Moment, dims: { w:
 /** Cartão final com a marca. */
 export async function renderOutro(out: string, dir: string, cfg: RenderCfg, seconds = 2.5, endLine = "Análise de beach tennis com IA", narration: string | null = null) {
   await writeFile(join(dir, "end.txt"), wrapLines(endLine, 24));
-  const t = (txt: string, size: number, y: number, col = "white") => `drawtext=fontfile=${cfg.fontFile}:text='${txt}':fontsize=${size}:fontcolor=${col}:x=(w-text_w)/2:y=${y}`;
-  const f = `[1:v]scale=260:-1[lg];[0:v][lg]overlay=(W-w)/2:560[o];[o]drawtext=fontfile=${cfg.fontFile}:textfile=end.txt:fontsize=56:fontcolor=white:line_spacing=14:x=(w-text_w)/2:y=900,${t("DataPlay", 84, 1280)},${t("Análise de beach tennis com IA", 38, 1390, "0x94a3b8")}[vout]`;
+  const t = (txt: string, size: number, y: number, col = "white") => `drawtext=fontfile=${cfg.fontFile}:expansion=none:text='${txt}':fontsize=${size}:fontcolor=${col}:x=(w-text_w)/2:y=${y}`;
+  const f = `[1:v]scale=260:-1[lg];[0:v][lg]overlay=(W-w)/2:560[o];[o]drawtext=fontfile=${cfg.fontFile}:expansion=none:textfile=end.txt:fontsize=56:fontcolor=white:line_spacing=14:x=(w-text_w)/2:y=900,${t("DataPlay", 84, 1280)},${t("Análise de beach tennis com IA", 38, 1390, "0x94a3b8")}[vout]`;
   const aud = narration ? ["-i", narration] : ["-f", "lavfi", "-t", String(seconds), "-i", "anullsrc=r=44100:cl=stereo"];
   await ff(["-f", "lavfi", "-t", String(seconds), "-i", `color=c=0x0b0f14:s=${W}x${H}:r=${FPS}`, "-i", cfg.logoFile, ...aud,
     "-filter_complex", `${f};[2:a]aresample=44100,aformat=channel_layouts=stereo,adelay=300:all=1,apad[oa]`, "-map", "[vout]", "-map", "[oa]", "-t", String(seconds), ...ENC, out], dir);
