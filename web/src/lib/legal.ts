@@ -3,8 +3,8 @@ export const LEGAL = {
   /** Versão dos documentos (data da última alteração). Guardada no cadastro como prova do aceite. */
   version: "2026-12-03",
   versionLabel: "3 de dezembro de 2026",
-  /** Canal do titular de dados (LGPD) e de suporte. PREENCHER antes de publicar. */
-  contactEmail: "PREENCHER@dominio",
+  /** Canal do titular de dados (LGPD) e de suporte. */
+  contactEmail: "techsolutionsappgroup@gmail.com",
   /** Quem responde pelo serviço (controlador). */
   controller: "o responsável pelo DataPlay",
 };
