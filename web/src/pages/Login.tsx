@@ -38,6 +38,7 @@ export default function Login() {
       <button type="button" className="btn ghost" onClick={reset}>Esqueci minha senha</button>
       <p style={{ textAlign: "center" }}><Link to="/signup">Ainda não tenho conta</Link> · <Link to="/">Conhecer o DataPlay</Link></p>
       <InstallCard />
+      <p className="mu" style={{ textAlign: "center", fontSize: 13 }}><Link to="/termos">Termos de Uso</Link> · <Link to="/privacidade">Política de Privacidade</Link></p>
     </form>
   );
 }

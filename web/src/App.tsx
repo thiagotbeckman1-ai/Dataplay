@@ -21,6 +21,7 @@ import { UpdateBanner } from "./components/UpdateBanner";
 import Notifications from "./pages/Notifications";
 import Evolution from "./pages/Evolution";
 import Training from "./pages/Training";
+import { Privacy, Terms } from "./pages/Legal";
 
 // Página inicial pública: carregada só para quem não está logado (não pesa no app).
 const Landing = lazy(() => import("./pages/Landing"));
@@ -122,6 +123,8 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<Public><Login /></Public>} />
       <Route path="/signup" element={<Public><Signup /></Public>} />
+      <Route path="/termos" element={<Terms />} />
+      <Route path="/privacidade" element={<Privacy />} />
       <Route element={<Shell />}>
         <Route index element={<Home />} />
         <Route path="history" element={<History />} />

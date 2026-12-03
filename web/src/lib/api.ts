@@ -26,6 +26,8 @@ export const ERROR_TEXT: Record<string, string> = {
   analysis_active: "Esta análise ainda está em andamento. Aguarde terminar para apagar.",
   not_found: "Não encontramos este item.",
   style_locked: "Seu estilo já foi escolhido nesta compra. Você poderá trocar na próxima compra ou renovação.",
+  subscription_cancel_failed: "Não conseguimos cancelar sua assinatura agora, então a conta não foi excluída. Tente de novo em instantes ou cancele em Planos primeiro.",
+  confirm_required: "Digite EXCLUIR para confirmar.",
   internal: "Algo deu errado do nosso lado. Tente de novo em instantes.",
 };
 

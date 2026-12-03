@@ -160,7 +160,7 @@ export default function Landing() {
         </section>
       </main>
 
-      <footer className="lp-foot"><span>© {new Date().getFullYear()} DataPlay</span><span className="mu">Análise de beach tennis com IA</span></footer>
+      <footer className="lp-foot"><span>© {new Date().getFullYear()} DataPlay</span><span><Link to="/termos" className="lp-link">Termos de Uso</Link> · <Link to="/privacidade" className="lp-link">Política de Privacidade</Link></span></footer>
       {zoom && <Zoom tab={cur} onClose={() => setZoom(false)} />}
     </div>
   );

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
 import { useProfile } from "../lib/queries";
+import AccountPrivacy from "../components/AccountPrivacy";
 
 const INJURIES: [string, string][] = [["punho", "Punho"], ["mao_dedos", "Mão/dedos"], ["cotovelo", "Cotovelo"], ["braco", "Braço"], ["ombro", "Ombro"], ["pescoco_cervical", "Pescoço/cervical"], ["lombar", "Lombar"], ["quadril", "Quadril"], ["coxa_panturrilha", "Coxa/panturrilha"], ["joelho", "Joelho"], ["tornozelo", "Tornozelo"], ["outra", "Outra região"]];
 const GOALS: [string, string][] = [["tecnica", "Melhorar a técnica"], ["saque", "Saque"], ["posicionamento", "Posicionamento"], ["tatica", "Tática de dupla"], ["condicionamento", "Condicionamento"], ["competir", "Competir"], ["prevenir_lesoes", "Prevenir lesões"]];
@@ -124,6 +125,7 @@ export default function Profile() {
 
       {msg && <span className={msg.ok ? "ok" : "er"} role="status">{msg.t}</span>}
       <button className="btn" onClick={save} disabled={busy || !data}>{busy ? "Salvando…" : "Salvar perfil"}</button>
+      <AccountPrivacy />
       <button className="btn ghost" onClick={() => window.confirm("Deseja sair da sua conta?") && supabase.auth.signOut()}>Sair da conta</button>
     </>
   );
