@@ -192,3 +192,63 @@ export const PLANS = [
   { name: "Day Use", price: "R$ 9,90", note: "para o dia de torneio", items: ["5 créditos válidos por 24 h", "Vídeos até 15 min", "Não é assinatura"] },
   { name: "Pacotes", price: "a partir de R$ 14,90", note: "pague só quando usar", items: ["5, 15 ou 40 créditos", "Válidos por 12 meses", "Pagamento único"] },
 ];
+
+/** Raquete de beach tennis desenhada (face sólida com furos, coração vazado e cabo), no lugar de um ícone. */
+function RacketArt() {
+  const holes: [number, number][] = [];
+  for (let r = 0; r < 6; r++) for (let c = 0; c < 5; c++) {
+    const x = 34 + c * 13 + (r % 2 ? 6.5 : 0), y = 26 + r * 12;
+    if (Math.hypot((x - 60) / 38, (y - 56) / 44) < 0.82) holes.push([x, y]);
+  }
+  return (
+    <svg viewBox="0 0 120 170" width={74} height={105} aria-hidden="true">
+      <defs>
+        <linearGradient id="rk-face" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#8b5cf6" /><stop offset="1" stopColor="#e11d48" /></linearGradient>
+        <linearGradient id="rk-grip" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#1f2937" /><stop offset=".5" stopColor="#374151" /><stop offset="1" stopColor="#111827" /></linearGradient>
+      </defs>
+      <ellipse cx="60" cy="58" rx="46" ry="54" fill="url(#rk-face)" stroke="#f59e0b" strokeWidth="3" />
+      {holes.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="2.6" fill="rgba(0,0,0,.35)" />)}
+      <path d="M44 104 Q60 126 76 104 L70 124 Q60 132 50 124 Z" fill="url(#rk-face)" />
+      <path d="M53 112 Q60 120 67 112 L64 120 Q60 123 56 120 Z" fill="rgba(0,0,0,.35)" />
+      <rect x="51" y="124" width="18" height="40" rx="6" fill="url(#rk-grip)" />
+      {[132, 140, 148, 156].map((y) => <line key={y} x1="51" y1={y} x2="69" y2={y - 4} stroke="#4b5563" strokeWidth="1.5" />)}
+      <circle cx="98" cy="26" r="11" fill="#d9f99d" stroke="#a3e635" strokeWidth="1.5" />
+      <path d="M89 20 Q98 26 89 33 M107 19 Q98 26 107 33" fill="none" stroke="#fff" strokeWidth="1.4" />
+    </svg>
+  );
+}
+
+/** Miniatura real de cada recurso para os cartões da página inicial (componentes do app com dados de demonstração). */
+export function FeatureThumb({ kind }: { kind: "analise" | "calor" | "treinador" | "raquete" | "shorts" | "evolucao" }) {
+  if (kind === "analise") return <div className="lp-thumb lp-thumb-radar"><SkillRadar rows={SKILLS} /></div>;
+  if (kind === "calor") return (
+    <div className="lp-thumb lp-thumb-heat">
+      <HeatMap data={HEAT} />
+      <div className="lp-thumb-kpis"><b>1,24 km</b><span>distância</span><b>18</b><span>arrancadas</span></div>
+    </div>
+  );
+  if (kind === "treinador") return (
+    <div className="lp-thumb lp-thumb-chat">
+      <div className="bb user">Como melhoro meu saque?</div>
+      <div className="bb assistant">Na sua <b>Análise 3</b> o saque perdeu profundidade. Tente 10 saques mirando o fundo…</div>
+    </div>
+  );
+  if (kind === "raquete") return (
+    <div className="lp-thumb lp-thumb-racket"><RacketArt /><div><span className="big">8,5</span><span className="mu">/10 de aderência</span><span className="chip">Gota · equilíbrio médio</span></div></div>
+  );
+  if (kind === "shorts") return (
+    <div className="lp-thumb lp-thumb-shorts">
+      <div className="lp-short"><span className="lp-short-hook">O voleio do ponto 🔥</span><div className="lp-short-court" /><span className="lp-short-tag">REPLAY</span><span className="lp-short-cap">Voleio · 2:14</span></div>
+      <div className="lp-thumb-voices"><span className="chip">🎙️ Atlas</span><span className="chip">Orion</span><span className="chip">Helios</span></div>
+    </div>
+  );
+  return (
+    <div className="lp-thumb lp-thumb-evo">
+      {[["Voleio", "↗ +25", "var(--ok)", [40, 50, 65]], ["Saque", "→ estável", "var(--muted)", [50, 45, 55]], ["Devolução", "↘ −20", "var(--ball)", [60, 50, 40]]].map(([l, t, c, p]) => (
+        <div key={l as string} className="lp-thumb-row"><b>{l as string}</b><span style={{ color: c as string }}>{t as string}</span><Spark values={p as number[]} /></div>
+      ))}
+      <div className="bar" aria-hidden="true"><i style={{ width: "82%" }} /></div>
+      <span className="mu" style={{ fontSize: 11 }}>Meta: tempo na rede 50% · 82% do caminho</span>
+    </div>
+  );
+}

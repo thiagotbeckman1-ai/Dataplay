@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import InstallCard from "../components/InstallCard";
-import { DemoCoach, DemoEvolution, DemoHeat, DemoRacket, DemoReport, DemoShorts, PLANS } from "../landing/demos";
+import { DemoCoach, DemoEvolution, DemoHeat, DemoRacket, DemoReport, DemoShorts, PLANS, FeatureThumb } from "../landing/demos";
 import "../landing/landing.css";
 
-const FEATURES: { icon: string; title: string; text: string }[] = [
-  { icon: "🎥", title: "Análise do seu jogo por IA", text: "Envie o vídeo da partida e receba pontos fortes, o que melhorar e exercícios, com o segundo exato de cada lance." },
-  { icon: "🔥", title: "Mapa de calor e distância", text: "Marque os cantos da quadra e veja onde você passou o tempo, quanto correu e quantas arrancadas deu." },
-  { icon: "💬", title: "Treinador virtual", text: "Tire dúvidas sobre técnica, tática e treino. Ele conhece suas análises e não inventa números." },
-  { icon: "🎾", title: "Raquete por foto", text: "Fotografe sua raquete: identificamos o modelo, o preço estimado e se ela combina com o seu perfil." },
-  { icon: "📱", title: "Shorts para as redes", text: "Vídeo vertical com seus melhores lances, replay em câmera lenta, narração e desfoque de quem está fora da quadra." },
-  { icon: "📈", title: "Evolução, metas e treino", text: "Acompanhe a evolução entre análises, defina metas e siga um plano semanal com lembretes." },
+const FEATURES: { kind: Parameters<typeof FeatureThumb>[0]["kind"]; title: string; text: string }[] = [
+  { kind: "analise", title: "Análise do seu jogo por IA", text: "Envie o vídeo da partida e receba pontos fortes, o que melhorar e exercícios, com o segundo exato de cada lance." },
+  { kind: "calor", title: "Mapa de calor e distância", text: "Marque os cantos da quadra e veja onde você passou o tempo, quanto correu e quantas arrancadas deu." },
+  { kind: "treinador", title: "Treinador virtual", text: "Tire dúvidas sobre técnica, tática e treino. Ele conhece suas análises e não inventa números." },
+  { kind: "raquete", title: "Raquete por foto", text: "Fotografe sua raquete: identificamos o modelo, o preço estimado e se ela combina com o seu perfil." },
+  { kind: "shorts", title: "Shorts para as redes", text: "Vídeo vertical com seus melhores lances, replay em câmera lenta, narração e desfoque de quem está fora da quadra." },
+  { kind: "evolucao", title: "Evolução, metas e treino", text: "Acompanhe a evolução entre análises, defina metas e siga um plano semanal com lembretes." },
 ];
 
 const TABS: { id: string; label: string; text: string; screen: () => JSX.Element }[] = [
@@ -97,7 +97,7 @@ export default function Landing() {
           <h2>Tudo para evoluir no seu jogo</h2>
           <p className="mu">Do vídeo ao treino da semana, num só lugar.</p>
           <div className="lp-grid">
-            {FEATURES.map((f) => <article key={f.title} className="lp-card"><span className="lp-ic" aria-hidden="true">{f.icon}</span><h3>{f.title}</h3><p className="mu">{f.text}</p></article>)}
+            {FEATURES.map((f) => <article key={f.title} className="lp-card"><FeatureThumb kind={f.kind} /><h3>{f.title}</h3><p className="mu">{f.text}</p></article>)}
           </div>
         </section>
 

@@ -103,3 +103,17 @@ main.lp-main{max-width:1120px;margin:0 auto;padding:0 16px 40px;display:block}
 .lp-short-hook{position:absolute;left:8px;right:8px;top:10px;font-size:12px;font-weight:800;text-align:center;color:#fff;text-shadow:0 2px 6px #000}
 .lp-short-tag{position:absolute;left:8px;top:40px;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800;color:#fff;background:var(--brand2)}
 .lp-short-cap{position:absolute;left:8px;right:8px;bottom:10px;text-align:center;font-size:11px;font-weight:700;color:#fff;background:rgba(0,0,0,.45);border-radius:8px;padding:4px}
+
+/* Miniaturas dos cartões de recursos */
+.lp-thumb{height:150px;margin:-4px -4px 12px;border-radius:14px;background:var(--surface2);border:1px solid var(--line);overflow:hidden;display:flex;align-items:center;justify-content:center;gap:12px;padding:10px;position:relative}
+.lp-thumb svg{max-height:100%;width:auto}
+.lp-thumb-radar figure{height:100%;display:flex;align-items:center}.lp-thumb-radar figure>:not(svg){display:none!important}.lp-thumb-radar svg{height:140px!important;width:auto!important}
+.lp-thumb-heat figure{height:100%}.lp-thumb-heat figure svg{height:128px}.lp-thumb-heat figure>:not(svg){display:none!important}
+.lp-thumb-kpis{display:grid;grid-template-columns:auto;gap:0;font-size:12px;line-height:1.2;flex:none}.lp-thumb-kpis b{font-size:20px}.lp-thumb-kpis span{color:var(--muted);margin-bottom:6px}
+.lp-thumb-chat{flex-direction:column;align-items:stretch;justify-content:center;font-size:12.5px;gap:6px}
+.lp-thumb-chat .bb{padding:6px 10px;border-radius:12px;max-width:88%;line-height:1.35}
+.lp-thumb-racket>div{display:flex;flex-direction:column;gap:4px}.lp-thumb-racket .big{font-size:34px}.lp-thumb-racket .mu{font-size:12px;margin-top:-4px}
+.lp-thumb-shorts .lp-short{width:auto;height:128px}.lp-thumb-shorts .lp-short-hook{font-size:9px;top:6px}.lp-thumb-shorts .lp-short-tag{font-size:8px;top:24px}.lp-thumb-shorts .lp-short-cap{font-size:8px;bottom:6px}
+.lp-thumb-voices{display:flex;flex-direction:column;gap:6px}.lp-thumb-voices .chip{font-size:11px}
+.lp-thumb-evo{flex-direction:column;align-items:stretch;justify-content:center;gap:6px;font-size:12.5px}
+.lp-thumb-row{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center}.lp-thumb-row svg{height:20px}
