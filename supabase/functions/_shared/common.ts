@@ -24,3 +24,8 @@ export async function getUserId(req: Request): Promise<string | null> {
 /** Bucket privado do Supabase Storage (criado na migration 0007). Sem policies: só o service role acessa. */
 export const BUCKET = () => Deno.env.get("STORAGE_BUCKET") ?? "dataplay";
 export const ALLOWED_MIME = ["video/mp4", "video/quicktime", "video/x-m4v"];
+
+/** Segredo/variável sem espaços ou quebras de linha coladas junto (erro comum ao colar no painel). */
+export const env = (k: string) => (Deno.env.get(k) ?? "").trim();
+/** URL do site sem barra no final. */
+export const siteUrl = () => env("SITE_URL").replace(/\/+$/, "");

@@ -1,10 +1,10 @@
 // Webhook do Stripe: assinatura verificada, eventos deduplicados e créditos idempotentes.
 // Publicar com: supabase functions deploy stripe-webhook --no-verify-jwt
 import Stripe from "npm:stripe@17";
-import { admin, json } from "../_shared/common.ts";
+import { admin, env, json } from "../_shared/common.ts";
 import { dayUseWindow, grantKey, parseMetadata, subscriptionRow } from "../_shared/billing.ts";
 
-const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") ?? "", { httpClient: Stripe.createFetchHttpClient() });
+const stripe = new Stripe(env("STRIPE_SECRET_KEY"), { httpClient: Stripe.createFetchHttpClient() });
 const cryptoProvider = Stripe.createSubtleCryptoProvider();
 const CONFLICT = "provider,provider_subscription_id";
 type Db = ReturnType<typeof admin>;
@@ -92,11 +92,19 @@ async function handle(event: Stripe.Event, db: Db) {
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const sig = req.headers.get("stripe-signature");
-  const secret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
-  if (!sig || !secret) return json({ error: "invalid_signature" }, 400);
-  let event: Stripe.Event;
-  try { event = await stripe.webhooks.constructEventAsync(await req.text(), sig, secret, undefined, cryptoProvider); }
-  catch { return json({ error: "invalid_signature" }, 400); }
+  // Aceita mais de uma chave separada por vírgula (ex.: teste e produção) e ignora espaços colados junto.
+  const secrets = env("STRIPE_WEBHOOK_SECRET").split(",").map((x) => x.trim()).filter(Boolean);
+  if (!sig || !secrets.length) { console.error("stripe-webhook sem assinatura ou sem STRIPE_WEBHOOK_SECRET"); return json({ error: "invalid_signature" }, 400); }
+  const raw = await req.text();
+  let event: Stripe.Event | null = null;
+  for (const secret of secrets) {
+    try { event = await stripe.webhooks.constructEventAsync(raw, sig, secret, undefined, cryptoProvider); break; } catch { /* tenta a próxima chave */ }
+  }
+  if (!event) {
+    // Diagnóstico sem expor a chave: só formato e tamanho.
+    console.error("stripe-webhook assinatura inválida", secrets.map((x) => `${x.slice(0, 6)}… (${x.length})`).join(", "));
+    return json({ error: "invalid_signature" }, 400);
+  }
 
   const db = admin();
   const { data: fresh } = await db.rpc("claim_stripe_event", { p_id: event.id, p_type: event.type });

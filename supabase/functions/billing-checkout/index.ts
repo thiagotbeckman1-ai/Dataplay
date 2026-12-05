@@ -1,6 +1,6 @@
 // Cria uma sessão do Stripe Checkout. O preço vem do banco (nunca do cliente) e o usuário vai para a página do Stripe.
 import Stripe from "npm:stripe@17";
-import { admin, getUserId, json, preflight } from "../_shared/common.ts";
+import { admin, env, getUserId, json, preflight, siteUrl } from "../_shared/common.ts";
 
 Deno.serve(async (req) => {
   const pre = preflight(req);
@@ -8,8 +8,8 @@ Deno.serve(async (req) => {
   const userId = await getUserId(req);
   if (!userId) return json({ error: "unauthorized" }, 401);
   const { planCode } = await req.json().catch(() => ({}));
-  const site = Deno.env.get("SITE_URL");
-  if (!Deno.env.get("STRIPE_SECRET_KEY") || !site) return json({ error: "internal" }, 500);
+  const site = siteUrl();
+  if (!env("STRIPE_SECRET_KEY") || !site) return json({ error: "internal" }, 500);
 
   const db = admin();
   const { data: plan } = await db.from("plans").select("code, kind, stripe_price_id").eq("code", String(planCode)).eq("active", true).maybeSingle();
@@ -24,7 +24,7 @@ Deno.serve(async (req) => {
     .not("provider_customer_id", "is", null).order("created_at", { ascending: false }).limit(1).maybeSingle();
   const { data: u } = await db.auth.admin.getUserById(userId);
 
-  const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, { httpClient: Stripe.createFetchHttpClient() });
+  const stripe = new Stripe(env("STRIPE_SECRET_KEY"), { httpClient: Stripe.createFetchHttpClient() });
   const metadata = { user_id: userId, plan_code: plan.code };
   try {
     const session = await stripe.checkout.sessions.create({

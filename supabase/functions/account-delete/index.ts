@@ -3,7 +3,7 @@
 // 2) apaga os arquivos do usuário no Storage (vídeos, vídeos de melhores momentos, fotos de raquete);
 // 3) apaga o usuário no Auth; as tabelas ligadas a auth.users saem em cascata.
 // Registros de pagamento continuam no Stripe pelo prazo legal.
-import { admin, BUCKET, getUserId, json, preflight } from "../_shared/common.ts";
+import { admin, BUCKET, env, getUserId, json, preflight } from "../_shared/common.ts";
 
 const PREFIXES = ["videos", "highlights", "racket-images"];
 
@@ -22,7 +22,7 @@ Deno.serve(async (req) => {
     .eq("user_id", userId).eq("provider", "stripe").eq("status", "active");
   const recurring = (subs ?? []).filter((s: any) => s.plans?.kind === "subscription" && s.provider_subscription_id?.startsWith("sub_"));
   if (recurring.length) {
-    const key = Deno.env.get("STRIPE_SECRET_KEY");
+    const key = env("STRIPE_SECRET_KEY");
     if (!key) return json({ error: "subscription_cancel_failed" }, 502);
     for (const s of recurring) {
       const r = await fetch(`https://api.stripe.com/v1/subscriptions/${s.provider_subscription_id}`, { method: "DELETE", headers: { authorization: `Bearer ${key}` } });
