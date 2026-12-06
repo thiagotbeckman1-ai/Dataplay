@@ -13,7 +13,9 @@ Deno.serve(async (req) => {
 
   const { data: ref } = await db.rpc("short_current_ref", { p_user: userId });
   const { data: cur } = await db.from("short_style_choices").select("style, voice, grant_ref").eq("user_id", userId).maybeSingle();
-  const locked = !!cur && cur.grant_ref === ref;
+  // Administradores (tabela admins) trocam sempre, para testar estilos e vozes; para os demais vale a regra de uma escolha por compra.
+  const { data: adm } = await db.from("admins").select("user_id").eq("user_id", userId).maybeSingle();
+  const locked = !adm && !!cur && cur.grant_ref === ref;
   const state = { style: cur?.style ?? "narrador", voice: cur?.voice ?? "atlas", chosen: !!cur, locked };
 
   if (b.action !== "set") return json(state);
@@ -21,5 +23,5 @@ Deno.serve(async (req) => {
   if (locked) return json({ error: "style_locked", ...state }, 409);
   const { error } = await db.from("short_style_choices").upsert({ user_id: userId, style: b.style, voice: b.voice, grant_ref: ref ?? "free", chosen_at: new Date().toISOString() });
   if (error) { console.error("short-style", error.code); return json({ error: "internal" }, 500); }
-  return json({ style: b.style, voice: b.voice, chosen: true, locked: true });
+  return json({ style: b.style, voice: b.voice, chosen: true, locked: !adm });
 });
