@@ -6,7 +6,7 @@ Análise de vídeos de **beach tennis** com IA: o jogador envia um vídeo, receb
 
 | Parte | Pasta | Tecnologia | Onde roda |
 |---|---|---|---|
-| Site / PWA (produto principal) | `web/` | React 18 + Vite + TypeScript + React Query | Netlify (`netlify.toml` na raiz) |
+| Site / PWA (produto principal) | `web/` | React 18 + Vite + TypeScript + React Query | Netlify em **https://dataplay.ia.br** (`netlify.toml` na raiz) |
 | Banco, autenticação, arquivos | `supabase/` | Postgres com RLS, Edge Functions (Deno), Storage privado | Supabase |
 | Processamento de vídeo | `worker/` | Node 22 + ffmpeg + ONNX (YOLOX) + API do Claude | Railway (Docker) |
 | App nativo (pausado) | `app/`, `src/` | Expo 54 / React Native | — |
@@ -83,7 +83,7 @@ Checagem de tipos: `npm run typecheck` em `web/` e `worker/`. O build da web (`n
 
 ## Deploy
 
-- **Site**: push em `main` → Netlify publica `web/dist`.
+- **Site**: o push em `main` **não** publica sozinho. Publicar pela ferramenta deploy-site do conector Netlify a partir de uma cópia limpa (`git archive HEAD`); cada deploy gasta créditos da conta Netlify. Domínio `dataplay.ia.br` (registro.br), e-mail: ImprovMX (entrada) e Resend (envio).
 - **Funções**: `supabase functions deploy <nome>` (o `stripe-webhook` precisa de `--no-verify-jwt`).
 - **Migrations**: `supabase db push` ou SQL Editor. Sempre teste antes; produção tem usuários.
 - **Worker**: Railway, Root Directory = `worker` (ver `docs/deploy-worker.md`).

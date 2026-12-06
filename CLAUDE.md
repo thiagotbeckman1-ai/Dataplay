@@ -17,7 +17,9 @@ Guia para o Claude Code trabalhar neste repositório. Leia o `README.md` para a 
 ## Serviços e IDs (não são segredos)
 - GitHub: `thiagotbeckman1-ai/Dataplay` (público), branch `main`.
 - Supabase: projeto **DataPlay**, ref `kskvjuyiqgofeanlmnsn` (região us-east-2). O projeto "SearchIN" é **outro produto**: nunca altere.
-- Netlify: site `dataplaybeachtenis` (`https://dataplaybeachtenis.netlify.app`), deploy automático no push em `main`.
+- Site: **https://dataplay.ia.br** (Netlify, projeto `dataplaybeachtenis`; `www` redireciona). Deploy NÃO é automático no push: usar a ferramenta deploy-site do conector Netlify numa cópia limpa (`git archive HEAD`); cada deploy gasta créditos da conta Netlify.
+- Domínio `dataplay.ia.br` no registro.br (modo avançado): A → 75.2.60.5, CNAME www → dataplaybeachtenis.netlify.app, e-mail de entrada pelo ImprovMX (encaminha `*@dataplay.ia.br`), envio pelo Resend (DKIM `resend._domainkey`, CNAMEs `send`/`rsend`).
+- Contato público (Termos/Privacidade): `contato@dataplay.ia.br`.
 - Railway: projeto `zippy-bravery` (worker, Root Directory `worker`).
 - Stripe: produtos com `metadata.app = "dataplay"`; `plans.stripe_price_id` guarda o preço de cada plano.
 - IA: Anthropic (`AI_MODEL`, padrão `claude-sonnet-5-5`).

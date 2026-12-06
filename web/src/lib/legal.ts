@@ -4,7 +4,7 @@ export const LEGAL = {
   version: "2026-12-03",
   versionLabel: "3 de dezembro de 2026",
   /** Canal do titular de dados (LGPD) e de suporte. */
-  contactEmail: "techsolutionsappgroup@gmail.com",
+  contactEmail: "contato@dataplay.ia.br",
   /** Quem responde pelo serviço (controlador). */
   controller: "o responsável pelo DataPlay",
 };
