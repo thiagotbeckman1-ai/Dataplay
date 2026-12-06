@@ -31,3 +31,10 @@ export function subscriptionRow(sub: any, m: { userId: string; planCode: string 
     updated_at: now.toISOString(),
   };
 }
+
+/** Fração ACUMULADA reembolsada de uma cobrança (0..1). Usada para retirar os créditos proporcionais da compra. */
+export function refundFraction(amount: unknown, refunded: unknown): number {
+  const a = Number(amount), r = Number(refunded);
+  if (!Number.isFinite(a) || !Number.isFinite(r) || a <= 0 || r <= 0) return 0;
+  return Math.min(1, r / a);
+}

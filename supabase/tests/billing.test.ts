@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dayUseWindow, grantKey, mapStripeStatus, parseMetadata, periodEndIso, subscriptionRow } from "../functions/_shared/billing.ts";
+import { dayUseWindow, grantKey, mapStripeStatus, parseMetadata, periodEndIso, refundFraction, subscriptionRow } from "../functions/_shared/billing.ts";
 
 const UID = "123e4567-e89b-12d3-a456-426614174000";
 
@@ -44,4 +44,13 @@ test("subscriptionRow: ativa vai até o fim do período; cancelada perde o acess
 test("grantKey: chaves distintas por tipo e por id (base da idempotência dos créditos)", () => {
   assert.equal(grantKey("invoice", "in_1"), "stripe:invoice:in_1");
   assert.notEqual(grantKey("invoice", "in_1"), grantKey("dayuse", "in_1"));
+});
+
+test("refundFraction: fração acumulada reembolsada, entre 0 e 1, tolerante a valores inválidos", () => {
+  assert.equal(refundFraction(990, 990), 1);
+  assert.equal(refundFraction(1000, 500), 0.5);
+  assert.equal(refundFraction(1000, 1500), 1); // nunca passa de 1
+  assert.equal(refundFraction(0, 100), 0);
+  assert.equal(refundFraction(1000, 0), 0);
+  assert.equal(refundFraction(undefined, "x"), 0);
 });

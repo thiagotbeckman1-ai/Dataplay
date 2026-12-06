@@ -2,7 +2,7 @@
 // Publicar com: supabase functions deploy stripe-webhook --no-verify-jwt
 import Stripe from "npm:stripe@17";
 import { admin, env, json } from "../_shared/common.ts";
-import { dayUseWindow, grantKey, parseMetadata, subscriptionRow } from "../_shared/billing.ts";
+import { dayUseWindow, grantKey, parseMetadata, refundFraction, subscriptionRow } from "../_shared/billing.ts";
 
 const stripe = new Stripe(env("STRIPE_SECRET_KEY"), { httpClient: Stripe.createFetchHttpClient() });
 const cryptoProvider = Stripe.createSubtleCryptoProvider();
@@ -79,11 +79,25 @@ async function handle(event: Stripe.Event, db: Db) {
       await syncSubscription(db, event.data.object as Stripe.Subscription);
       return;
     case "charge.refunded": {
-      const pi = (event.data.object as Stripe.Charge).payment_intent;
+      const ch = event.data.object as Stripe.Charge;
+      const pi = typeof ch.payment_intent === "string" ? ch.payment_intent : ch.payment_intent?.id;
       if (!pi) return;
-      // Reembolso do Day Use encerra o acesso. Créditos já concedidos não são retirados automaticamente.
-      await db.from("subscriptions").update({ status: "refunded", expires_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-        .eq("provider", "stripe").eq("provider_subscription_id", String(pi));
+      const fraction = refundFraction(ch.amount, ch.amount_refunded);
+      // Reembolso total do Day Use encerra o acesso.
+      if (fraction >= 1) {
+        const { error } = await db.from("subscriptions").update({ status: "refunded", expires_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+          .eq("provider", "stripe").eq("provider_subscription_id", pi);
+        if (error) throw error;
+      }
+      // Retira os créditos daquela compra (pacote ou Day Use), proporcional ao reembolso e só o que ainda não foi usado.
+      // As concessões são marcadas pela sessão do Checkout; lançamentos manuais usam o próprio payment_intent.
+      const sessions = await stripe.checkout.sessions.list({ payment_intent: pi, limit: 1 });
+      const cs = sessions.data[0]?.id;
+      const keys = [grantKey("dayuse", pi), ...(cs ? [grantKey("pack", cs), grantKey("dayuse", cs)] : [])];
+      for (const key of keys) {
+        const { error } = await db.rpc("revoke_credit_grant", { p_key: key, p_fraction: fraction, p_ref: `${ch.id}:${ch.amount_refunded}` });
+        if (error) throw new Error(`revoke_credit_grant: ${error.code ?? error.message}`);
+      }
       return;
     }
   }
