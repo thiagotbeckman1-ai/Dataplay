@@ -96,24 +96,6 @@ export const useUnreadCount = () => useQuery({
   refetchInterval: 30_000,
 });
 
-// ===== Admin (SearchIN) — as funções falham com "forbidden" para quem não é admin =====
-export const useIsAdmin = () => useQuery({
-  queryKey: ["is-admin"], staleTime: 5 * 60_000,
-  queryFn: async () => { const { data, error } = await supabase.rpc("is_admin"); if (error) return false; return data === true; },
-});
-const rpc = async <T,>(fn: string, args?: Record<string, unknown>) => must(await supabase.rpc(fn, args) as { data: T | null; error: unknown });
-export type AdminOverview = { users_total: number; users_new_7d: number; users_new_30d: number; active_7d: number; active_30d: number; paying: number; jobs_total: number; jobs_completed: number; jobs_failed: number; credits_consumed_30d: number; coach_messages_30d: number };
-export type AdminFunnel = { signed_up: number; created_job: number; completed_job: number; returned: number };
-export type AdminUser = { user_id: string; email_masked: string | null; display_name: string | null; joined_at: string; plan: string; jobs: number; completed: number; credits_consumed: number; last_activity: string | null };
-export type UsageDay = { day: string; analyses: number; frames: number; input_tokens: number; output_tokens: number };
-export const useAdminOverview = (on: boolean) => useQuery({ queryKey: ["adm-overview"], enabled: on, queryFn: () => rpc<AdminOverview>("admin_overview") });
-export const useAdminFunnel = (days: number, on: boolean) => useQuery({ queryKey: ["adm-funnel", days], enabled: on, queryFn: () => rpc<AdminFunnel>("admin_funnel", { p_days: days }) });
-export const useAdminDaily = (days: number, on: boolean) => useQuery({ queryKey: ["adm-daily", days], enabled: on, queryFn: () => rpc<{ day: string; signups: number; jobs: number }[]>("admin_signups_daily", { p_days: days }) });
-export const useAdminPlans = (on: boolean) => useQuery({ queryKey: ["adm-plans"], enabled: on, queryFn: () => rpc<{ plan: string; users: number }[]>("admin_plan_breakdown") });
-export const useAdminUsers = (search: string, on: boolean) => useQuery({ queryKey: ["adm-users", search], enabled: on, queryFn: () => rpc<AdminUser[]>("admin_user_list", { p_search: search || null, p_limit: 50, p_offset: 0 }) });
-export const useAdminUsage = (days: number, on: boolean) => useQuery({ queryKey: ["adm-usage", days], enabled: on, queryFn: () => rpc<UsageDay[]>("admin_usage_daily", { p_days: days }) });
-export const useAnalysisCosts = () => useQuery({ queryKey: ["analysis-costs"], queryFn: async () => must(await supabase.from("analysis_costs").select("analysis_type, credits")) });
-
 /** Mapas de calor calculados de todas as análises concluídas (para o histórico na Home). */
 export const useHeatHistory = () => useQuery({
   queryKey: ["heat-history"],

@@ -1,6 +1,5 @@
-import { Link, useSearchParams } from "react-router-dom";
-import { lazy, Suspense } from "react";
-import { useCredits, useFindingCounts, useIsAdmin, useJobs, usePlan, useProfile } from "../lib/queries";
+import { Link } from "react-router-dom";
+import { useCredits, useFindingCounts, useJobs, usePlan, useProfile } from "../lib/queries";
 import InstallCard from "../components/InstallCard";
 import { PushToggle } from "./Notifications";
 import HeatHistory from "../components/HeatHistory";
@@ -35,29 +34,11 @@ export function Dashboard() {
   );
 }
 
-const SearchIn = lazy(() => import("./SearchIn"));
-const Costs = lazy(() => import("./Costs"));
-const TABS = [["me", "Meu painel"], ["searchin", "DataPlay"], ["costs", "Custos"]] as const;
-
 export default function Home() {
   const profile = useProfile(), credits = useCredits(), plan = usePlan(), jobs = useJobs(3);
-  const { data: admin } = useIsAdmin();
-  const [sp, setSp] = useSearchParams();
-  const tab = admin && (sp.get("tab") === "searchin" || sp.get("tab") === "costs") ? (sp.get("tab") as "searchin" | "costs") : "me";
   return (
     <>
       <div><h1>{profile.data?.display_name ? `Olá, ${profile.data.display_name}` : "Olá"}</h1><span className="mu">Plano {plan.data?.name ?? "…"}</span></div>
-      {admin && (
-        <div className="seg" role="tablist" aria-label="Painel">
-          {TABS.map(([k, label]) => (
-            <button key={k} role="tab" aria-selected={tab === k} onClick={() => setSp(k === "me" ? {} : { tab: k }, { replace: true })}>{label}</button>
-          ))}
-        </div>
-      )}
-      {tab === "searchin" && <Suspense fallback={<p className="mu">Carregando…</p>}><SearchIn /></Suspense>}
-      {tab === "costs" && <Suspense fallback={<p className="mu">Carregando…</p>}><Costs /></Suspense>}
-      {tab === "me" && (
-        <>
           {(profile.isError || credits.isError) && <div className="card er">Não conseguimos carregar seus dados. Recarregue a página.</div>}
           <InstallCard />
           <section className="card accent">
@@ -72,8 +53,6 @@ export default function Home() {
           {jobs.data?.map((j) => (
             <Link key={j.id} to={`/analysis/${j.id}`} className="card"><b>{j.title}</b><span className="mu">{STATUS_LABEL[j.status] ?? j.status} · {new Date(j.created_at).toLocaleDateString("pt-BR")}</span></Link>
           ))}
-        </>
-      )}
     </>
   );
 }

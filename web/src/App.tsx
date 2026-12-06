@@ -4,7 +4,7 @@ import { Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } fr
 import { useAuth } from "./lib/auth";
 import NewPassword from "./pages/NewPassword";
 import { supabase } from "./lib/supabase";
-import { useIsAdmin, useProfile, useUnreadCount } from "./lib/queries";
+import { useProfile, useUnreadCount } from "./lib/queries";
 import { forceUpdate } from "./lib/push";
 import * as Ic from "./lib/icons";
 import Login from "./pages/Login";
@@ -47,7 +47,6 @@ function UpdateNow() {
 
 function Drawer({ onClose }: { onClose: () => void }) {
   const [theme, toggleTheme] = useTheme();
-  const { data: admin } = useIsAdmin();
   const profile = useProfile();
   const nav = useNavigate();
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
@@ -67,7 +66,6 @@ function Drawer({ onClose }: { onClose: () => void }) {
         {link("/plans", <Ic.Card />, "Planos")}
         {link("/ledger", <Ic.Coins />, "Créditos")}
         {link("/notifications", <Ic.Bell />, "Avisos")}
-        {admin && (<><h3>Administração</h3>{link("/?tab=searchin", <Ic.User />, "Painel DataPlay")}</>)}
         <div style={{ flex: 1 }} />
         <button onClick={toggleTheme}>{theme === "dark" ? "☀️ Tema claro" : "🌙 Tema escuro"}</button>
         <UpdateNow />
