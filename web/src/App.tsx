@@ -2,6 +2,7 @@ import { useTheme } from "./lib/theme";
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "./lib/auth";
+import NewPassword from "./pages/NewPassword";
 import { supabase } from "./lib/supabase";
 import { useIsAdmin, useProfile, useUnreadCount } from "./lib/queries";
 import { forceUpdate } from "./lib/push";
@@ -117,6 +118,9 @@ function Public({ children }: { children: JSX.Element }) {
 }
 
 export default function App() {
+  const { session, recovery } = useAuth();
+  // Depois do link ou do código de "Esqueci minha senha", a pessoa define a nova senha antes de usar o app.
+  if (session && recovery) return <NewPassword />;
   return (
     <>
     <UpdateBanner />

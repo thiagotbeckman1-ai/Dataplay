@@ -5,6 +5,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import InstallCard from "../components/InstallCard";
 import { supabase } from "../lib/supabase";
+import { authError, useAuth } from "../lib/auth";
+import CodeEntry from "../components/CodeEntry";
 
 const schema = z.object({ email: z.string().trim().email("Informe um e-mail válido"), password: z.string().min(1, "Informe a senha") });
 type Form = z.infer<typeof schema>;
@@ -12,20 +14,25 @@ type Form = z.infer<typeof schema>;
 export default function Login() {
   const [msg, setMsg] = useState<{ ok?: boolean; t: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [resetFor, setResetFor] = useState<string | null>(null); // e-mail aguardando o código de recuperação
+  const { setRecovery } = useAuth();
   const { register, handleSubmit, getValues, formState: { errors } } = useForm<Form>({ resolver: zodResolver(schema) });
 
   const submit = async (v: Form) => {
     setBusy(true); setMsg(null);
     const { error } = await supabase.auth.signInWithPassword(v);
     setBusy(false);
-    if (error) setMsg({ t: error.message === "Invalid login credentials" ? "E-mail ou senha incorretos." : error.message });
+    if (error) setMsg({ t: error.message === "Invalid login credentials" ? "E-mail ou senha incorretos." : /not confirmed/i.test(error.message) ? "Confirme seu e-mail primeiro: use o código ou o botão que enviamos." : authError(error.message) });
   };
   const reset = async () => {
     const email = getValues("email")?.trim();
     if (!z.string().email().safeParse(email).success) return setMsg({ t: "Digite seu e-mail no campo acima primeiro." });
     const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
-    setMsg(error ? { t: error.message } : { ok: true, t: "Se o e-mail estiver cadastrado, você receberá o link para criar uma nova senha." });
+    if (error) return setMsg({ t: authError(error.message) });
+    setResetFor(email);
   };
+
+  if (resetFor) return <CodeEntry email={resetFor} type="recovery" onDone={() => setRecovery(true)} onBack={() => setResetFor(null)} />;
 
   return (
     <form className="narrow" onSubmit={handleSubmit(submit)} noValidate>

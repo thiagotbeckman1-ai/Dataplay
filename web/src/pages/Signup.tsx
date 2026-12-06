@@ -5,6 +5,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { supabase } from "../lib/supabase";
 import { LEGAL } from "../lib/legal";
+import { authError } from "../lib/auth";
+import CodeEntry from "../components/CodeEntry";
 
 const schema = z.object({
   name: z.string().trim().min(2, "Informe seu nome ou apelido").max(40),
@@ -17,15 +19,18 @@ type Form = z.infer<typeof schema>;
 export default function Signup() {
   const [msg, setMsg] = useState<{ ok?: boolean; t: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<string | null>(null); // e-mail aguardando o código de confirmação
   const { register, handleSubmit, formState: { errors } } = useForm<Form>({ resolver: zodResolver(schema) });
 
   const submit = async (v: Form) => {
     setBusy(true); setMsg(null);
     const { data, error } = await supabase.auth.signUp({ email: v.email, password: v.password, options: { data: { display_name: v.name, terms_version: LEGAL.version, terms_accepted_at: new Date().toISOString() } } });
     setBusy(false);
-    if (error) return setMsg({ t: error.message });
-    if (!data.session) setMsg({ ok: true, t: "Enviamos um link de confirmação ao seu e-mail. Depois de confirmar, volte e entre." });
+    if (error) return setMsg({ t: authError(error.message) });
+    if (!data.session) setPending(v.email.trim()); // confirmação por código (ou pelo botão do e-mail)
   };
+
+  if (pending) return <CodeEntry email={pending} type="signup" onDone={() => { /* a sessão abre o app */ }} onBack={() => setPending(null)} />;
 
   return (
     <form className="narrow" onSubmit={handleSubmit(submit)} noValidate>
