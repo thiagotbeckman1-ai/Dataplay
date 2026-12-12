@@ -39,7 +39,15 @@ export async function renderClip(src: string, out: string, m: Moment, dims: { w:
   await writeFile(join(dir, `lab${idx}.txt`), fx.label ?? m.label);
   await writeFile(join(dir, `cap${idx}.txt`), wrapLines(m.caption, 30));
   const labY = Math.min(H - 400, Math.round((H + fh) / 2) + 50), capY = labY + 70;
-  const inputs = ["-ss", String(m.start), "-t", String(srcDur), "-i", src];
+  // Vídeo maior que o tamanho final (ex.: 4K do celular): primeiro corta o trecho já reduzido, numa passada leve.
+  // Aplicar os efeitos direto no 4K estourava a memória do servidor (1 GB) e o ffmpeg era morto (SIGKILL).
+  let clipSrc = src, clipStart = m.start;
+  if (dims.w * dims.h > fw * fh * 1.2) {
+    clipSrc = join(dir, `pre${idx}.mp4`); clipStart = 0;
+    await ff(["-ss", String(m.start), "-t", String(srcDur), "-threads", "2", "-i", src, "-map", "0:v:0", "-map", "0:a:0?", "-vf", `scale=${fw}:${fh}`,
+      "-threads", "2", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "17", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", clipSrc], dir);
+  }
+  const inputs = ["-ss", String(clipStart), "-t", String(srcDur), "-threads", "2", "-i", clipSrc];
   let next = 1;
   const mi = mask ? next++ : -1;
   if (mask) inputs.push("-f", "rawvideo", "-pix_fmt", "gray", "-video_size", `${mask.mw}x${mask.mh}`, "-framerate", String(mask.fps), "-i", mask.file);
@@ -50,11 +58,12 @@ export async function renderClip(src: string, out: string, m: Moment, dims: { w:
   const si = fx.swoosh ? next++ : -1; if (fx.swoosh) inputs.push("-i", fx.swoosh);
 
   const f = [
-    `[0:v]setpts=PTS/${speed},setsar=1,fps=${FPS},split=2[a][b]`,
+    // Reduz logo após decodificar (vídeo 4K do celular estourava a memória); o resto já trabalha no tamanho final.
+    `[0:v]scale=${fw}:${fh},setpts=PTS/${speed},setsar=1,fps=${FPS},split=2[a][b]`,
     `[a]scale=216:384:force_original_aspect_ratio=increase,crop=216:384,boxblur=6:2,scale=${W}:${H},eq=brightness=-0.18[bg]`,
     mask
-      ? `[b]scale=${fw}:${fh},format=yuv420p,split=2[fa][fb];[fb]boxblur=26:4[fbl];[${mi}:v]setpts=PTS/${speed},fps=${FPS},scale=${fw}:${fh},gblur=sigma=5,format=gray[mk];[fa][fbl][mk]maskedmerge[fg]`
-      : `[b]scale=${fw}:${fh}[fg]`,
+      ? `[b]format=yuv420p,split=2[fa][fb];[fb]boxblur=26:4[fbl];[${mi}:v]setpts=PTS/${speed},fps=${FPS},scale=${fw}:${fh},gblur=sigma=5,format=gray[mk];[fa][fbl][mk]maskedmerge[fg]`
+      : `[b]null[fg]`,
     fx.pushIn ? `[fg]scale=w='trunc(${fw}*(1+${fx.pushIn}*t/${dur})/2)*2':h='trunc(${fh}*(1+${fx.pushIn}*t/${dur})/2)*2':eval=frame,crop=${fw}:${fh}[fgz]` : `[fg]null[fgz]`,
     `[bg][fgz]overlay=(W-w)/2:(H-h)/2[v0]`,
     `[v0]drawtext=fontfile=${cfg.fontFile}:expansion=none:textfile=lab${idx}.txt:fontsize=40:fontcolor=${color(m)}:x=(w-text_w)/2:y=${labY}:box=1:boxcolor=black@0.6:boxborderw=16[v1]`,
