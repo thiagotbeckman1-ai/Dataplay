@@ -10,12 +10,8 @@ import { SkillRadar } from "../components/SkillRadar";
 import { skillRows } from "../lib/skills";
 import { HighlightCard } from "../components/HighlightCard";
 import IntensityCard from "../components/IntensityCard";
+import ReportPdfButton from "../components/ReportPdfButton";
 
-/** Abre as seções recolhidas e chama a impressão do navegador ("Salvar como PDF"). */
-function printReport() {
-  document.querySelectorAll("details").forEach((d) => { d.open = true; });
-  window.print();
-}
 // Mostradas no card "Intensidade e ritmo"; não repetem na lista de métricas.
 const IN_CARD = new Set(["intensity_timeline", "performance_drop", "recovery_time", "high_intensity_share"]);
 
@@ -80,7 +76,10 @@ export default function AnalysisDetail() {
       </section>
       {rs && (
         <>
-          <button className="btn ghost no-print" onClick={printReport}>📄 Salvar relatório em PDF</button>
+          <ReportPdfButton
+            fileName={`DataPlay - ${j.title.replace(/[\\/:*?"<>|]/g, "").slice(0, 60)}.pdf`}
+            input={() => ({ title: j.title, date: new Date(j.created_at).toLocaleDateString("pt-BR"), summary: rs.summary, strengths: rs.strengths, improvements: rs.improvement_areas, exercises: rs.exercises, metrics: all })}
+          />
           <section className="card">
             <h2>Resumo</h2>
             {rs.summary && <span>{rs.summary}</span>}
