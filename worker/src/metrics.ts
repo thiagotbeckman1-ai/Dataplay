@@ -52,7 +52,7 @@ export function buildMetrics(input: { durationSeconds: number; framesAnalyzed: n
       value: `${p.moments.length} de ${p.tried} lances analisados`,
       data: { moments: p.moments.map((m) => ({ t: m.t, skill: m.skill, label: m.label, frames: m.frames, knee_flex_deg: m.kneeFlexDeg, arm_ext_deg: m.armExtDeg, contact_above_head: m.contactAboveHead, image: m.image })) },
     };
-  } else if (p) out.pose_moments = na("Técnica do corpo (esqueleto)", p.reason);
+  } else out.pose_moments = na("Técnica do corpo (esqueleto)", p ? p.reason : "Precisa do rastreamento do jogador marcado, que não foi possível neste vídeo. Grave com a câmera parada mostrando a quadra inteira e marque você no envio.");
   out.stroke_counts = na("Contagem de golpes", "A análise usa quadros amostrados, que não permitem contar golpes com confiança.");
   return out;
 }

@@ -35,6 +35,7 @@ const color = (m: Moment) => ({ forte: "0x4ade80", evoluir: "0xfbbf24", tecnica:
 export async function renderClip(src: string, out: string, m: Moment, dims: { w: number; h: number }, mask: MaskInput | null, audio: boolean, dir: string, cfg: RenderCfg, idx: number, fx: FxOpts = {}) {
   const speed = fx.speed ?? 1;
   const srcDur = Math.round((m.end - m.start) * 100) / 100, dur = Math.round((srcDur / speed) * 100) / 100;
+  if (!(srcDur >= 0.3)) throw new Error(`trecho inválido (${m.start.toFixed(2)}s a ${m.end.toFixed(2)}s)`);
   const { fw, fh } = fitSize(dims.w, dims.h);
   await writeFile(join(dir, `lab${idx}.txt`), fx.label ?? m.label);
   await writeFile(join(dir, `cap${idx}.txt`), wrapLines(m.caption, 30));

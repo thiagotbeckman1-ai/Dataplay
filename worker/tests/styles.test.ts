@@ -34,3 +34,11 @@ test("replayWindow fica dentro do trecho", () => {
   assert.equal(w.start, 4.5); assert.equal(w.end, 6.3);
 });
 test("validadores", () => { assert.ok(isStyle("coach")); assert.ok(!isStyle("x")); assert.ok(isVoice("helios")); assert.ok(isVoice("dinamico")); assert.ok(isVoice("sem_voz")); assert.ok(!isVoice("masculina")); });
+
+test("replayWindow nunca fica com duração negativa quando o trecho foi empurrado para depois do lance", () => {
+  for (const m of [{ t: 10, start: 12, end: 15 }, { t: 20, start: 12, end: 15 }, { t: 12.2, start: 12, end: 14.5 }, { t: 3, start: 0, end: 2.5 }]) {
+    const w = replayWindow(m);
+    assert.ok(w.start >= m.start && w.end <= m.end, JSON.stringify({ m, w }));
+    assert.ok(w.end - w.start >= 1.5, JSON.stringify({ m, w }));
+  }
+});

@@ -84,7 +84,7 @@ export async function runHighlight(row: HighlightRow, d: { db: SupabaseClient; s
       }
       await renderClip(src, join(dir, `c${i}.mp4`), m, dims, await buildMask(m, String(i)), audio, dir, cfgR, i, fx);
       files.push(`c${i}.mp4`); total += clipSec;
-      if (replays.has(i)) {
+      if (replays.has(i) && replayWindow(m).end - replayWindow(m).start >= 0.8) {
         const w = replayWindow(m), rm: Moment = { ...m, ...w, label: "REPLAY" };
         const rn = await voiceFile(replayKey(voice, m));
         let speed = st.slow;

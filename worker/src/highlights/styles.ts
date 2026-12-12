@@ -69,4 +69,11 @@ export function replayIndexes(moments: Pick<Moment, "kind">[], n: number): numbe
 }
 
 /** Janela do replay: em volta do segundo apontado pela análise. */
-export const replayWindow = (m: Pick<Moment, "t" | "start" | "end">) => ({ start: Math.max(m.start, m.t - 0.7), end: Math.min(m.end, m.t + 1.3) });
+/** Janela do replay em volta do lance, sempre dentro do trecho. O trecho pode ter sido empurrado para depois do lance
+ * (para não repetir o anterior); sem isso o replay ficava com duração negativa e o ffmpeg falhava. */
+export const replayWindow = (m: Pick<Moment, "t" | "start" | "end">) => {
+  const c = Math.min(Math.max(m.t, m.start), m.end);
+  let start = Math.max(m.start, c - 0.7), end = Math.min(m.end, c + 1.3);
+  if (end - start < 1.5) { start = Math.max(m.start, Math.min(start, m.end - 2)); end = Math.min(m.end, Math.max(end, start + 2)); }
+  return { start, end };
+};
