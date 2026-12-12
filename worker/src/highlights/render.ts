@@ -41,11 +41,13 @@ export async function renderClip(src: string, out: string, m: Moment, dims: { w:
   const labY = Math.min(H - 400, Math.round((H + fh) / 2) + 50), capY = labY + 70;
   // Vídeo maior que o tamanho final (ex.: 4K do celular): primeiro corta o trecho já reduzido, numa passada leve.
   // Aplicar os efeitos direto no 4K estourava a memória do servidor (1 GB) e o ffmpeg era morto (SIGKILL).
+  // A cópia leva só a imagem: o áudio recodificado nela quebrava o ffmpeg do servidor ("Numerical result out of range"),
+  // então o som continua vindo direto do vídeo original.
   let clipSrc = src, clipStart = m.start;
   if (dims.w * dims.h > fw * fh * 1.2) {
     clipSrc = join(dir, `pre${idx}.mp4`); clipStart = 0;
-    await ff(["-ss", String(m.start), "-t", String(srcDur), "-threads", "2", "-i", src, "-map", "0:v:0", "-map", "0:a:0?", "-vf", `scale=${fw}:${fh}`,
-      "-threads", "2", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "17", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", clipSrc], dir);
+    await ff(["-ss", String(m.start), "-t", String(srcDur), "-threads", "2", "-i", src, "-map", "0:v:0", "-an", "-vf", `scale=${fw}:${fh}`,
+      "-threads", "2", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "17", "-pix_fmt", "yuv420p", clipSrc], dir);
   }
   const inputs = ["-ss", String(clipStart), "-t", String(srcDur), "-threads", "2", "-i", clipSrc];
   let next = 1;
@@ -53,6 +55,8 @@ export async function renderClip(src: string, out: string, m: Moment, dims: { w:
   if (mask) inputs.push("-f", "rawvideo", "-pix_fmt", "gray", "-video_size", `${mask.mw}x${mask.mh}`, "-framerate", String(mask.fps), "-i", mask.file);
   const li = next++; inputs.push("-i", cfg.logoFile);
   const useOrig = audio && !fx.muteOriginal && speed === 1;
+  const oa = useOrig && clipSrc !== src ? next++ : 0;
+  if (oa) inputs.push("-ss", String(m.start), "-t", String(srcDur), "-vn", "-i", src);
   const ai = useOrig ? -1 : next++; if (!useOrig) inputs.push("-f", "lavfi", "-t", String(dur), "-i", "anullsrc=r=44100:cl=stereo");
   const ni = fx.narration ? next++ : -1; if (fx.narration) inputs.push("-i", fx.narration.file);
   const si = fx.swoosh ? next++ : -1; if (fx.swoosh) inputs.push("-i", fx.swoosh);
@@ -71,7 +75,7 @@ export async function renderClip(src: string, out: string, m: Moment, dims: { w:
     `[${li}:v]scale=110:-1[lg];[v2][lg]overlay=40:56[v3]`,
     `[v3]drawtext=fontfile=${cfg.fontFile}:expansion=none:text=DataPlay:fontsize=52:fontcolor=white:x=170:y=76:shadowcolor=black@0.7:shadowx=2:shadowy=2[v4]`,
     fx.hook ? `[v4]drawtext=fontfile=${cfg.fontFile}:expansion=none:textfile=hook${idx}.txt:fontsize=64:fontcolor=white:line_spacing=12:x=(w-text_w)/2:y=300:box=1:boxcolor=0xe11d48@0.85:boxborderw=22:enable='lt(t,2.2)'[vout]` : `[v4]null[vout]`,
-    useOrig ? `[0:a]afade=t=in:d=0.2,afade=t=out:st=${Math.max(0, dur - 0.4)}:d=0.4,aresample=44100,aformat=channel_layouts=stereo,volume=${fx.narration ? 0.5 : 1}[ao]` : `[${ai}:a]aformat=channel_layouts=stereo[ao]`,
+    useOrig ? `[${oa}:a]afade=t=in:d=0.2,afade=t=out:st=${Math.max(0, dur - 0.4)}:d=0.4,aresample=44100,aformat=channel_layouts=stereo,volume=${fx.narration ? 0.5 : 1}[ao]` : `[${ai}:a]aformat=channel_layouts=stereo[ao]`,
     ...(fx.narration ? [`[${ni}:a]aresample=44100,aformat=channel_layouts=stereo,adelay=${Math.round(fx.narration.delay * 1000)}:all=1,volume=1.6[an]`] : []),
     ...(fx.swoosh ? [`[${si}:a]aresample=44100,aformat=channel_layouts=stereo,volume=0.5[as]`] : []),
     `[ao]${fx.narration ? "[an]" : ""}${fx.swoosh ? "[as]" : ""}amix=inputs=${1 + (fx.narration ? 1 : 0) + (fx.swoosh ? 1 : 0)}:duration=first:normalize=0,alimiter=limit=0.95[aout]`,
