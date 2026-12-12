@@ -5,6 +5,8 @@ export interface PersonDetector {
   /** Lado do quadrado de entrada (letterbox), em pixels. */
   readonly size: number;
   detect(rgb: Uint8Array): Promise<RawBox[]>;
+  /** Libera a memória do modelo. */
+  release?(): Promise<void>;
 }
 /** Caixa em pixels do quadrado letterbox. */
 export type RawBox = { x1: number; y1: number; x2: number; y2: number; score: number };
@@ -106,5 +108,6 @@ export async function loadDetector(modelPath: string | undefined, minScore: numb
       const o = res[output];
       return yolox ? parseYoloxOutput(o.data as Float32Array, o.dims, size, minScore) : parseYoloOutput(o.data as Float32Array, o.dims, minScore);
     },
+    async release() { try { await session.release?.(); } catch { /* ignora */ } },
   };
 }

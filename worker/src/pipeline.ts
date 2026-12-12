@@ -12,10 +12,13 @@ import { setProgress, type Job } from "./queue";
 import { AnalysisSchema } from "./schema";
 import type { Storage } from "./storage";
 import { athleteSummary } from "./athlete";
-import { measureMovement, type MeasureResult } from "./measure.ts";
+import { measureMovement, releaseDetector, type MeasureResult } from "./measure.ts";
 import { parseTracking } from "./court.ts";
 import { playerMarkerText } from "./movement.ts";
 import { log } from "./log";
+import { pickPoseMoments } from "./pose.ts";
+import { analyzePose, type PoseResult } from "./poseRun.ts";
+import { probeSize } from "./sampler.ts";
 
 export async function runPipeline(job: Job, d: { db: SupabaseClient; store: Storage; analyzer: Analyzer; cfg: Config }) {
   const { db, store, analyzer, cfg } = d;
@@ -52,20 +55,30 @@ export async function runPipeline(job: Job, d: { db: SupabaseClient; store: Stor
     if (!parsed.success) throw new PipelineError("ai_invalid_output", "Resposta da IA fora do formato esperado", true);
     const r = parsed.data;
     const f = frames.map(({ index, timestamp }) => ({ index, timestamp }));
+    const strengths = withTimestamps(r.strengths, f), improvements = withTimestamps(r.improvement_areas, f), technical = withTimestamps(r.technical_findings, f);
+
+    // Esqueleto do corpo nos lances apontados (precisa do jogador rastreado). Falha aqui nunca derruba a análise.
+    let pose: PoseResult | null = null;
+    if (move?.ok) {
+      await releaseDetector();
+      const moments = pickPoseMoments([{ items: technical, label: "Técnica" }, { items: strengths, label: "Ponto forte" }, { items: improvements, label: "Para evoluir" }], duration);
+      pose = await analyzePose(file, await probeSize(file), move.boxes, moments, cfg.pose);
+      log("pose_measured", { jobId: job.id, ok: pose.ok, moments: pose.ok ? pose.moments.length : 0 });
+      await setProgress(db, job.id, 95);
+    }
 
     const result = {
       summary: r.summary,
-      strengths: withTimestamps(r.strengths, f),
-      improvement_areas: withTimestamps(r.improvement_areas, f),
-      technical_findings: withTimestamps(r.technical_findings, f),
+      strengths, improvement_areas: improvements, technical_findings: technical,
       tactical_findings: withTimestamps(r.tactical_findings, f),
       exercises: r.exercises,
-      metrics: buildMetrics({ durationSeconds: duration, framesAnalyzed: frames.length, movement: move?.ok ? move.movement : null, movementReason: move && !move.ok ? move.reason : undefined }),
+      metrics: buildMetrics({ durationSeconds: duration, framesAnalyzed: frames.length, movement: move?.ok ? move.movement : null, movementReason: move && !move.ok ? move.reason : undefined, pose }),
       confidence_notes: [
         `Análise feita a partir de ${frames.length} quadros amostrados do vídeo, não do vídeo contínuo.`,
         move?.ok
           ? `Movimentação medida por rastreamento a ${move.fps} quadros/s nos primeiros ${move.analyzedSeconds}s do vídeo, pela posição dos pés. A precisão depende de câmera parada e da marcação correta dos cantos da quadra; jogadas com oclusão podem ficar de fora. Velocidade do saque e contagem de golpes não foram medidas.`
           : "Velocidade, contagem de golpes e movimentação contínua não foram medidas.",
+        ...(pose?.ok ? ["Ângulos do corpo estimados por um modelo de pose a partir de uma única câmera: são aproximações, úteis para acompanhar sua evolução, não medidas de laboratório."] : []),
         ...r.confidence_notes,
       ],
       model_version: raw.model,

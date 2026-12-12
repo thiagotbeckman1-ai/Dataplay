@@ -119,6 +119,12 @@ ul{margin:0;padding-left:18px}
 .checks li.warn{border-left-color:var(--ball)}
 .checks .tag{font-size:12px;font-weight:700;color:var(--ok)}.checks li.warn .tag{color:var(--ball)}
 .print-only{display:none}
+/* Técnica do corpo: foto do lance com o esqueleto + medidas */
+.pose{display:grid;grid-template-columns:minmax(0,132px) 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.pose:first-of-type{border-top:0}
+.pose img{width:100%;border-radius:12px;background:#000;display:block}
+.pose-stats{display:grid;gap:2px;font-size:13px;color:var(--muted)}.pose-stats b{color:var(--ink);font-size:15px;margin-right:4px}
+@media (max-width:380px){.pose{grid-template-columns:1fr}.pose img{max-width:220px}}
 /* Impressão / Salvar como PDF: fundo claro, sem menus e botões */
 @media print{
 :root,:root[data-theme]{--bg:#fff;--surface:#fff;--surface2:#f3f4f8;--ink:#161b2a;--muted:#5b667a;--line:#d5dbe8;--link:#6d28d9;color-scheme:light}

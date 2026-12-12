@@ -2,6 +2,7 @@
 // jsPDF é carregado só quando a pessoa toca no botão, para não pesar no app.
 import { peakIndex, reportChecks } from "./report";
 import { zoneShares, type HeatGrid } from "./zones";
+import { mmss as clock, poseChecks, poseMoments, SKILL_NAME } from "./pose";
 
 type Metric = { status?: string; value?: string | number; data?: unknown; label?: string };
 export type ReportInput = {
@@ -30,6 +31,22 @@ export function itemText(x: unknown): string {
     return [head, o.evidence_timestamps?.length ? `(${o.evidence_timestamps.map(mmss).join(", ")})` : ""].filter(Boolean).join(" ");
   }
   return "";
+}
+/** Redesenha a foto num canvas: garante um JPEG que o gerador de PDF lê e informa o tamanho. Fora do navegador, devolve null. */
+function normalizeJpeg(src: string): Promise<{ url: string; w: number; h: number } | null> {
+  if (typeof document === "undefined" || typeof Image === "undefined") return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const im = new Image();
+    im.onload = () => {
+      try {
+        const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight;
+        c.getContext("2d")!.drawImage(im, 0, 0);
+        resolve({ url: c.toDataURL("image/jpeg", 0.85), w: c.width, h: c.height });
+      } catch { resolve(null); }
+    };
+    im.onerror = () => resolve(null);
+    im.src = src;
+  });
 }
 const calc = (m?: Metric) => (m?.status === "calculated" ? m : undefined);
 const dnum = (m: Metric | undefined, k: string) => { const v = (calc(m)?.data as Record<string, unknown> | undefined)?.[k]; return typeof v === "number" ? v : null; };
@@ -124,6 +141,31 @@ export async function buildReportPdf(r: ReportInput): Promise<Blob> {
       lines.forEach((ln, k) => doc.text(ln, M + 5, y + 9.5 + k * 4.2));
       y += bh + 3;
     }
+  }
+
+  // Técnica do corpo: foto do lance com o esqueleto, medidas e checklist
+  const poses = poseMoments(m.pose_moments);
+  if (poses.length) {
+    heading("Técnica do corpo");
+    const iw = 38;
+    for (const pm of poses) {
+      const lines: { t: string; c: [number, number, number]; b?: boolean }[] = [
+        { t: `${SKILL_NAME[pm.skill] ?? "Lance"} · ${clock(pm.t)} · ${pm.label}`, c: INK, b: true },
+        ...(pm.knee_flex_deg !== null ? [{ t: `Flexão do joelho: ${pm.knee_flex_deg}°`, c: MUTED }] : []),
+        ...(pm.arm_ext_deg !== null ? [{ t: `Cotovelo no ponto mais alto: ${pm.arm_ext_deg}°`, c: MUTED }] : []),
+        ...(pm.contact_above_head !== null ? [{ t: `Contato acima da cabeça: ${pm.contact_above_head ? "sim" : "não"}`, c: MUTED }] : []),
+        ...poseChecks(pm).map((c) => ({ t: `${c.ok ? "BOM" : "ATENÇÃO"} · ${c.title}`, c: c.ok ? OK : WARN, b: true })),
+      ];
+      const img = pm.image ? await normalizeJpeg(pm.image) : null;
+      const ih = img ? (iw * img.h) / img.w : 0;
+      const block = Math.max(ih, lines.length * 5.2) + 5;
+      ensure(block);
+      if (img) { try { doc.addImage(img.url, "JPEG", M, y, iw, ih); } catch { /* foto fica de fora; o texto segue */ } }
+      const tx = ih ? M + iw + 5 : M;
+      lines.forEach((l, k) => { doc.setFont("helvetica", l.b ? "bold" : "normal"); doc.setFontSize(k === 0 ? 10.5 : 9.5); color(l.c); doc.text(pdfText(l.t), tx, y + 4 + k * 5.2, { maxWidth: W - M - tx }); });
+      y += block;
+    }
+    para("Ângulos estimados por um modelo de pose a partir de uma única câmera; use para acompanhar sua evolução.", 8.5, MUTED);
   }
 
   // Onde ficou

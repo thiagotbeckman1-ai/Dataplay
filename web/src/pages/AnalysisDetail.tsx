@@ -11,9 +11,10 @@ import { skillRows } from "../lib/skills";
 import { HighlightCard } from "../components/HighlightCard";
 import IntensityCard from "../components/IntensityCard";
 import ReportPdfButton from "../components/ReportPdfButton";
+import PoseCard from "../components/PoseCard";
 
 // Mostradas no card "Intensidade e ritmo"; não repetem na lista de métricas.
-const IN_CARD = new Set(["intensity_timeline", "performance_drop", "recovery_time", "high_intensity_share"]);
+const IN_CARD = new Set(["intensity_timeline", "performance_drop", "recovery_time", "high_intensity_share", "pose_moments"]);
 
 const ACTIVE = ["awaiting_upload", "queued", "processing"];
 const fmtDistance = (m: number) => (!Number.isFinite(m) ? "–" : m >= 1000 ? `${(m / 1000).toFixed(2).replace(".", ",")} km` : `${Math.round(m)} m`);
@@ -113,6 +114,7 @@ export default function AnalysisDetail() {
               <span className="mu">Indisponível nesta análise. {heatReason(j.tracking as { corners?: unknown } | null, all.court_heatmap)}</span>
             </section>
           )}
+          <PoseCard metric={all.pose_moments} />
           <IntensityCard metrics={all} />
           {metrics.length > 0 && (
             <section className="card"><h2>Métricas</h2>

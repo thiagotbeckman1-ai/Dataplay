@@ -1,4 +1,5 @@
 import type { Movement } from "./movement.ts";
+import type { PoseResult } from "./poseRun.ts";
 import { HEAT_CELL_M, HEAT_COLS, HEAT_ROWS } from "./movement.ts";
 
 export type Metric =
@@ -9,7 +10,7 @@ export type Metric =
  * Métricas geradas pelo CÓDIGO, nunca pelo modelo de IA. Só entram como "calculated" valores
  * realmente medidos. O resto é declarado indisponível, sem valores inventados.
  */
-export function buildMetrics(input: { durationSeconds: number; framesAnalyzed: number; movement?: Movement | null; movementReason?: string }): Record<string, Metric> {
+export function buildMetrics(input: { durationSeconds: number; framesAnalyzed: number; movement?: Movement | null; movementReason?: string; pose?: PoseResult | null }): Record<string, Metric> {
   const na = (label: string, reason: string): Metric => ({ label, status: "unavailable", reason });
   const out: Record<string, Metric> = {
     video_duration_seconds: { label: "Duração do vídeo (s)", status: "calculated", value: Math.round(input.durationSeconds), confidence: 1 },
@@ -44,6 +45,14 @@ export function buildMetrics(input: { durationSeconds: number; framesAnalyzed: n
     out.court_heatmap = na("Mapa de calor da quadra", why);
     out.distance_m = na("Distância percorrida", why);
   }
+  const p = input.pose;
+  if (p?.ok) {
+    out.pose_moments = {
+      label: "Técnica do corpo (esqueleto)", status: "calculated", confidence: 0.6,
+      value: `${p.moments.length} de ${p.tried} lances analisados`,
+      data: { moments: p.moments.map((m) => ({ t: m.t, skill: m.skill, label: m.label, frames: m.frames, knee_flex_deg: m.kneeFlexDeg, arm_ext_deg: m.armExtDeg, contact_above_head: m.contactAboveHead, image: m.image })) },
+    };
+  } else if (p) out.pose_moments = na("Técnica do corpo (esqueleto)", p.reason);
   out.stroke_counts = na("Contagem de golpes", "A análise usa quadros amostrados, que não permitem contar golpes com confiança.");
   return out;
 }

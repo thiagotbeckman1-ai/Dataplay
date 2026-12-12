@@ -4,15 +4,23 @@ import { computeMovement, movementSummary, type Movement } from "./movement.ts";
 import { probeSize, sampleRaw } from "./sampler.ts";
 import { trackUser, type Sample } from "./tracker.ts";
 
+/** Caixa do jogador marcado no quadro (0..1) a cada amostra rastreada. */
+export type PlayerBox = { t: number; x1: number; y1: number; x2: number; y2: number };
 export type MeasureCfg = { modelPath?: string; format?: string; fps: number; maxSeconds: number; minScore: number };
 export type MeasureResult =
-  | { ok: true; movement: Movement; summary: string; fps: number; analyzedSeconds: number }
+  | { ok: true; movement: Movement; summary: string; fps: number; analyzedSeconds: number; boxes: PlayerBox[] }
   | { ok: false; reason: string };
 
 let cached: { path: string; det: PersonDetector | null } | null = null;
 async function detector(cfg: MeasureCfg) {
   if (!cached || cached.path !== (cfg.modelPath ?? "")) cached = { path: cfg.modelPath ?? "", det: await loadDetector(cfg.modelPath, cfg.minScore, 640, cfg.format) };
   return cached.det;
+}
+
+/** Libera o detector da memória (o servidor tem 1 GB; a análise de pose carrega outro modelo em seguida). */
+export async function releaseDetector() {
+  const d = cached?.det; cached = null;
+  await d?.release?.();
 }
 
 /** Mede a movimentação do jogador marcado. NUNCA lança: qualquer falha vira "indisponível" e a análise segue. */
@@ -41,7 +49,8 @@ export async function measureMovement(file: string, rawTracking: unknown, cfg: M
     const movement = computeMovement(tr.points, tr.samples, cfg.fps);
     if (!movement) return { ok: false, reason: "Poucos quadros com o jogador rastreado." };
     if (movement.trackedFraction < 0.25) return { ok: false, reason: `O jogador foi rastreado em apenas ${Math.round(movement.trackedFraction * 100)}% do vídeo (câmera em movimento, jogador pequeno ou muitas oclusões).` };
-    return { ok: true, movement, summary: movementSummary(movement, tr.reference), fps: cfg.fps, analyzedSeconds: Math.round(samples.length / cfg.fps) };
+    const boxes: PlayerBox[] = tr.points.flatMap((p) => (p.box ? [{ t: p.t, ...p.box }] : []));
+    return { ok: true, movement, summary: movementSummary(movement, tr.reference), fps: cfg.fps, analyzedSeconds: Math.round(samples.length / cfg.fps), boxes };
   } catch (e) {
     return { ok: false, reason: `Falha no rastreamento (${e instanceof Error ? e.message.slice(0, 80) : "erro"}).` };
   }
