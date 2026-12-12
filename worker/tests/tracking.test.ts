@@ -4,7 +4,7 @@ import { courtHomography, type Tracking } from "../src/court.ts";
 import { computeMovement } from "../src/movement.ts";
 import { trackUser, type Det, type Sample } from "../src/tracker.ts";
 
-const corners = [{ x: 0.1, y: 0.9 }, { x: 0.9, y: 0.9 }, { x: 0.7, y: 0.3 }, { x: 0.3, y: 0.3 }] as Tracking["corners"];
+const corners = [{ x: 0.1, y: 0.9 }, { x: 0.9, y: 0.9 }, { x: 0.7, y: 0.3 }, { x: 0.3, y: 0.3 }] as NonNullable<Tracking["corners"]>;
 const H = courtHomography(corners)!;
 
 // Gera a posição na imagem de um ponto da quadra (inversa da homografia, por interpolação bilinear dos cantos — suficiente p/ teste via busca).
@@ -124,4 +124,39 @@ test("parseYoloxOutput decodifica grade e passo (pessoa = classe 0, nota = objec
   assert.deepEqual([r[0].x1, r[0].y1, r[0].x2, r[0].y2].map((v) => Math.round(v * 100) / 100), [20, 2, 36, 34]);
   assert.ok(Math.abs(r[0].score - 0.72) < 1e-6);
   assert.deepEqual(parseYoloxOutput(d, [1, 10, na], size, 0.35), []); // tamanho incompatível
+});
+
+test("intensidade: curva, queda de velocidade e volta à posição base", () => {
+  // 120 s a 5 fps. 1ª metade: vai e volta rápido (1,5 m/s); 2ª metade: devagar (0,6 m/s). Base em (4, 3).
+  const pts: { t: number; x: number; y: number }[] = [];
+  let x = 4, dir = 1;
+  for (let i = 0; i <= 600; i++) {
+    const t = i / FPS, v = t < 60 ? 1.5 : 0.6;
+    x += (dir * v) / FPS; if (x > 6) dir = -1; if (x < 2) dir = 1;
+    pts.push({ t, x, y: 3 });
+  }
+  const m = computeMovement(pts, 601, FPS)!;
+  const it = m.intensity;
+  assert.equal(it.timeline.speeds.length, Math.ceil(120 / it.timeline.bucketS));
+  assert.ok(it.timeline.speeds.every((s) => s !== null));
+  assert.ok(it.drop && it.drop.pct >= 50 && it.drop.pct <= 70, `drop=${JSON.stringify(it.drop)}`);
+  assert.equal(it.highSharePct, 0);
+  assert.equal(it.recovery, null); // sem arrancadas
+});
+
+test("intensidade: mede a volta à base depois de arrancadas e não fala em queda em vídeo curto", () => {
+  // Parado na base (4,3); arrancada até x=8 (4 m/s), depois volta caminhando a 2 m/s. Repete 3 vezes.
+  const pts: { t: number; x: number; y: number }[] = [];
+  let t = 0;
+  const push = (x: number) => { pts.push({ t: Math.round(t * 10) / 10, x, y: 3 }); t += 1 / FPS; };
+  for (let k = 0; k < 3; k++) {
+    for (let i = 0; i < 5; i++) push(4);
+    for (let x = 4; x <= 8; x += 0.8) push(x);
+    for (let x = 8; x >= 4; x -= 0.4) push(x);
+  }
+  const it = computeMovement(pts, pts.length, FPS)!.intensity;
+  assert.equal(it.drop, null);
+  assert.ok(it.recovery && it.recovery.events === 3, JSON.stringify(it.recovery));
+  assert.ok(it.recovery!.medianS >= 1 && it.recovery!.medianS <= 2.2, JSON.stringify(it.recovery));
+  assert.ok(it.highSharePct > 30);
 });

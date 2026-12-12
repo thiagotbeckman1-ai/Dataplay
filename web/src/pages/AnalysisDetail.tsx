@@ -9,6 +9,15 @@ import { STATUS_LABEL } from "../lib/status";
 import { SkillRadar } from "../components/SkillRadar";
 import { skillRows } from "../lib/skills";
 import { HighlightCard } from "../components/HighlightCard";
+import IntensityCard from "../components/IntensityCard";
+
+/** Abre as seções recolhidas e chama a impressão do navegador ("Salvar como PDF"). */
+function printReport() {
+  document.querySelectorAll("details").forEach((d) => { d.open = true; });
+  window.print();
+}
+// Mostradas no card "Intensidade e ritmo"; não repetem na lista de métricas.
+const IN_CARD = new Set(["intensity_timeline", "performance_drop", "recovery_time", "high_intensity_share"]);
 
 const ACTIVE = ["awaiting_upload", "queued", "processing"];
 const fmtDistance = (m: number) => (!Number.isFinite(m) ? "–" : m >= 1000 ? `${(m / 1000).toFixed(2).replace(".", ",")} km` : `${Math.round(m)} m`);
@@ -56,11 +65,12 @@ export default function AnalysisDetail() {
   const j = job.data, rs = result.data;
   const all = (rs?.metrics ?? {}) as Record<string, Metric>;
   const heat = all.court_heatmap?.status === "calculated" ? (all.court_heatmap.data as HeatData | undefined) : undefined;
-  const metrics = Object.entries(all).filter(([k]) => !(k === "court_heatmap" && heat));
+  const metrics = Object.entries(all).filter(([k]) => !(k === "court_heatmap" && heat) && !IN_CARD.has(k));
 
   return (
     <>
       <section className="card">
+        <span className="print-only mu">DataPlay · Relatório de análise · {new Date(j.created_at).toLocaleDateString("pt-BR")}</span>
         <h1>{j.title}</h1>
         <b style={{ color: j.status === "failed" ? "var(--danger)" : "var(--brand)" }}>{STATUS_LABEL[j.status] ?? j.status}</b>
         {j.status === "queued" && <span className="mu">Seu vídeo foi recebido e aguarda processamento. Avisaremos quando o resultado estiver pronto.</span>}
@@ -70,6 +80,7 @@ export default function AnalysisDetail() {
       </section>
       {rs && (
         <>
+          <button className="btn ghost no-print" onClick={printReport}>📄 Salvar relatório em PDF</button>
           <section className="card">
             <h2>Resumo</h2>
             {rs.summary && <span>{rs.summary}</span>}
@@ -103,6 +114,7 @@ export default function AnalysisDetail() {
               <span className="mu">Indisponível nesta análise. {heatReason(j.tracking as { corners?: unknown } | null, all.court_heatmap)}</span>
             </section>
           )}
+          <IntensityCard metrics={all} />
           {metrics.length > 0 && (
             <section className="card"><h2>Métricas</h2>
               {metrics.map(([k, m]) => m.status === "calculated"
@@ -113,7 +125,7 @@ export default function AnalysisDetail() {
           <Section title="Limitações e confiança" items={rs.confidence_notes} />
         </>
       )}
-      {!ACTIVE.includes(j.status) && <section className="card"><DeleteAnalysis jobId={j.id} onDeleted={() => nav("/history")} /></section>}
+      {!ACTIVE.includes(j.status) && <section className="card no-print"><DeleteAnalysis jobId={j.id} onDeleted={() => nav("/history")} /></section>}
     </>
   );
 }

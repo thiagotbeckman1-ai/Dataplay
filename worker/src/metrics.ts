@@ -28,6 +28,17 @@ export function buildMetrics(input: { durationSeconds: number; framesAnalyzed: n
       value: `${m.trackedSeconds}s rastreados (${Math.round(m.trackedFraction * 100)}% do vídeo)`,
       data: { cols: HEAT_COLS, rows: HEAT_ROWS, cell_m: HEAT_CELL_M, seconds: m.heat, tracked_fraction: m.trackedFraction },
     };
+    const it = m.intensity;
+    if (it) {
+      out.intensity_timeline = { label: "Curva de intensidade", status: "calculated", confidence: conf, value: `velocidade média a cada ${it.timeline.bucketS} s`, data: { bucket_s: it.timeline.bucketS, speeds: it.timeline.speeds } };
+      out.high_intensity_share = { label: "Tempo em deslocamento forte (≥ 2 m/s)", status: "calculated", value: `${it.highSharePct}%`, confidence: conf, data: { pct: it.highSharePct } };
+      out.performance_drop = it.drop
+        ? { label: "Variação de velocidade (início x fim)", status: "calculated", confidence: conf, value: `${it.drop.pct >= 0 ? "queda" : "aumento"} de ${Math.abs(it.drop.pct)}%`, data: { first_ms: it.drop.firstMs, last_ms: it.drop.lastMs, pct: it.drop.pct } }
+        : na("Variação de velocidade (início x fim)", "Precisa de pelo menos 1 minuto de vídeo com o jogador rastreado no começo e no fim.");
+      out.recovery_time = it.recovery
+        ? { label: "Volta à posição base após arrancadas", status: "calculated", confidence: conf, value: `${String(it.recovery.medianS).replace(".", ",")} s (mediana de ${it.recovery.events})`, data: { median_s: it.recovery.medianS, events: it.recovery.events } }
+        : na("Volta à posição base após arrancadas", "Poucas arrancadas seguidas de volta à posição base neste vídeo.");
+    }
   } else {
     const why = input.movementReason ?? "Marque a quadra e o jogador ao enviar o vídeo para gerar o mapa de calor.";
     out.court_heatmap = na("Mapa de calor da quadra", why);
