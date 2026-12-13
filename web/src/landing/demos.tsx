@@ -127,21 +127,23 @@ function PoseShot({ h = 150 }: { h?: number }) {
 }
 
 export function DemoPose() {
+  // Mesma marcação da tela real (PoseCard): foto do lance à esquerda, medidas e checklist ao lado.
   return (
     <AppScreen title="Técnica do corpo">
       <section className="card">
         <h2>Técnica do corpo</h2>
-        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-          <PoseShot h={170} />
-          <div style={{ display: "grid", gap: 6 }}>
+        <div className="pose">
+          <img src="/landing/pose-voleio.jpg" alt="Jogador de costas num voleio, com o esqueleto do corpo desenhado" loading="lazy" />
+          <div style={{ display: "grid", gap: 6, alignContent: "start" }}>
             <b>Voleio · 0:01</b>
             <span className="mu" style={{ fontSize: 13 }}>Ponto forte</span>
-            <span><b>36°</b> <span className="mu">flexão do joelho</span></span>
-            <span className="chip" style={{ justifySelf: "start" }}>✓ Joelhos flexionados</span>
-            <span className="mu" style={{ fontSize: 13 }}>Base baixa ajuda no equilíbrio e no impulso.</span>
+            <div className="pose-stats"><span><b>36°</b> flexão do joelho</span></div>
+            <ul className="checks">
+              <li className="good"><span className="tag">✓ Bom</span><b>Joelhos flexionados</b><span className="mu">Flexão de cerca de 36° no lance: base baixa ajuda no equilíbrio e no impulso.</span></li>
+            </ul>
           </div>
         </div>
-        <span className="mu" style={{ fontSize: 12 }}>Lance de uma análise real. Ângulos estimados a partir de uma única câmera.</span>
+        <span className="mu" style={{ fontSize: 12 }}>Lance de uma análise real (fundo desfocado). Ângulos estimados a partir de uma única câmera.</span>
       </section>
     </AppScreen>
   );
