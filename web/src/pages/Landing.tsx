@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import InstallCard from "../components/InstallCard";
-import { DemoCoach, DemoEvolution, DemoHeat, DemoRacket, DemoReport, DemoShorts, PLANS, FeatureThumb } from "../landing/demos";
+import { DemoCoach, DemoEvolution, DemoHeat, DemoRacket, DemoPose, DemoReport, PLANS, FeatureThumb } from "../landing/demos";
 import "../landing/landing.css";
 
 const FEATURES: { kind: Parameters<typeof FeatureThumb>[0]["kind"]; title: string; text: string }[] = [
@@ -9,7 +9,7 @@ const FEATURES: { kind: Parameters<typeof FeatureThumb>[0]["kind"]; title: strin
   { kind: "calor", title: "Mapa de calor e distância", text: "Marque os cantos da quadra e veja onde você passou o tempo, quanto correu e quantas arrancadas deu." },
   { kind: "treinador", title: "Treinador virtual", text: "Tire dúvidas sobre técnica, tática e treino. Ele conhece suas análises e não inventa números." },
   { kind: "raquete", title: "Raquete por foto", text: "Fotografe sua raquete: identificamos o modelo, o preço estimado e se ela combina com o seu perfil." },
-  { kind: "shorts", title: "Shorts para as redes", text: "Vídeo vertical com seus melhores lances, replay em câmera lenta, narração e desfoque de quem está fora da quadra." },
+  { kind: "esqueleto", title: "Técnica do corpo", text: "Nos lances apontados pela IA, o esqueleto mostra a flexão dos joelhos, o braço no saque e o ponto de contato." },
   { kind: "evolucao", title: "Evolução, metas e treino", text: "Acompanhe a evolução entre análises, defina metas e siga um plano semanal com lembretes." },
 ];
 
@@ -18,7 +18,7 @@ const TABS: { id: string; label: string; text: string; screen: () => JSX.Element
   { id: "calor", label: "Mapa de calor", text: "Onde você ficou na quadra, tempo por zona, distância e arrancadas, calculados pelo rastreamento.", screen: DemoHeat },
   { id: "treinador", label: "Treinador", text: "Converse sobre o seu jogo. Fale a pergunta pelo microfone do teclado ou digite.", screen: DemoCoach },
   { id: "raquete", label: "Raquete", text: "Uma foto basta: modelo, especificações, preço estimado e nota de aderência ao seu perfil.", screen: DemoRacket },
-  { id: "shorts", label: "Shorts", text: "Seus melhores momentos prontos para postar, com estilo e narração à sua escolha.", screen: DemoShorts },
+  { id: "esqueleto", label: "Técnica do corpo", text: "Foto do lance com o esqueleto desenhado, ângulos do joelho e do braço e um checklist do que está bom.", screen: DemoPose },
   { id: "evolucao", label: "Evolução e treino", text: "Compare as análises, acompanhe metas e marque os treinos da semana.", screen: DemoEvolution },
 ];
 

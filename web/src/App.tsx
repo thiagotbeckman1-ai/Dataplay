@@ -20,6 +20,7 @@ import Racket from "./pages/Racket";
 import Plans from "./pages/Plans";
 import { UpdateBanner } from "./components/UpdateBanner";
 import Notifications from "./pages/Notifications";
+import Support from "./pages/Support";
 import Evolution from "./pages/Evolution";
 import Training from "./pages/Training";
 import { Privacy, Terms } from "./pages/Legal";
@@ -66,6 +67,7 @@ function Drawer({ onClose }: { onClose: () => void }) {
         {link("/plans", <Ic.Card />, "Planos")}
         {link("/ledger", <Ic.Coins />, "Créditos")}
         {link("/notifications", <Ic.Bell />, "Avisos")}
+        {link("/suporte", <Ic.Help />, "Suporte")}
         <div style={{ flex: 1 }} />
         <button onClick={toggleTheme}>{theme === "dark" ? "☀️ Tema claro" : "🌙 Tema escuro"}</button>
         <UpdateNow />
@@ -91,6 +93,7 @@ function Shell() {
       <header className="top">
         <button className="icon-btn" aria-label="Abrir menu" aria-expanded={open} onClick={() => setOpen(true)}><Ic.Menu /></button>
         <strong className="brand" style={{ display: "flex", alignItems: "center", gap: 8 }}><img src="/icons/logo-ball.png" alt="" width={28} height={28} />DataPlay</strong>
+        <NavLink to="/suporte" state={{ from: loc.pathname }} className="icon-btn plain" aria-label="Suporte"><Ic.Help /></NavLink>
         <NavLink to="/notifications" className="icon-btn plain" aria-label={n ? `Avisos, ${n} não lidos` : "Avisos"}>
           <Ic.Bell />{n > 0 && <span className="badge">{n > 9 ? "9+" : n}</span>}
         </NavLink>
@@ -138,6 +141,7 @@ export default function App() {
         <Route path="ledger" element={<Ledger />} />
         <Route path="profile" element={<Profile />} />
         <Route path="notifications" element={<Notifications />} />
+        <Route path="suporte" element={<Support />} />
         <Route path="new" element={<NewAnalysis />} />
         <Route path="analysis/:id" element={<AnalysisDetail />} />
       </Route>

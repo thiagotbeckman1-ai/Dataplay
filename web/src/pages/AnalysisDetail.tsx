@@ -8,7 +8,6 @@ import HeatMap, { type HeatData } from "../components/HeatMap";
 import { STATUS_LABEL } from "../lib/status";
 import { SkillRadar } from "../components/SkillRadar";
 import { skillRows } from "../lib/skills";
-import { HighlightCard } from "../components/HighlightCard";
 import IntensityCard from "../components/IntensityCard";
 import ReportPdfButton from "../components/ReportPdfButton";
 import PoseCard from "../components/PoseCard";
@@ -96,7 +95,6 @@ export default function AnalysisDetail() {
             <SuggestedGoal onlyJob={j.id} />
             <Link to="/training" className="btn ghost" style={{ textAlign: "center" }}>Montar meu plano de treino com estes exercícios</Link>
           </details>
-          <HighlightCard analysisId={j.id} title={j.title} hasCorners={!!(j.tracking as { corners?: unknown } | null)?.corners} />
           {heat && heat.seconds?.length > 0 ? (
             <section className="card"><h2>Mapa de calor</h2>
               <HeatMap data={heat} />

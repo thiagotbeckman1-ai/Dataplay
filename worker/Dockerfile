@@ -1,5 +1,5 @@
 FROM node:22-slim
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core unzip && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg unzip && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
 # Modelos baixados ANTES do código: assim ficam em cache e não são baixados de novo a cada publicação.
@@ -18,5 +18,4 @@ COPY package*.json ./
 RUN npm install --omit=dev
 COPY tsconfig.json ./
 COPY src ./src
-COPY assets ./assets
 CMD ["npx", "tsx", "src/index.ts"]

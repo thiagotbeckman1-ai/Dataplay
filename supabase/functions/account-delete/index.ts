@@ -1,11 +1,11 @@
 // Exclusão da conta pelo próprio usuário (LGPD, art. 18, VI). Ordem segura:
 // 1) cancela assinatura ativa no Stripe (se falhar, nada é apagado: a pessoa não pode continuar sendo cobrada sem conta);
-// 2) apaga os arquivos do usuário no Storage (vídeos, vídeos de melhores momentos, fotos de raquete);
+// 2) apaga os arquivos do usuário no Storage (vídeos, fotos de raquete);
 // 3) apaga o usuário no Auth; as tabelas ligadas a auth.users saem em cascata.
 // Registros de pagamento continuam no Stripe pelo prazo legal.
 import { admin, BUCKET, env, getUserId, json, preflight } from "../_shared/common.ts";
 
-const PREFIXES = ["videos", "highlights", "racket-images"];
+const PREFIXES = ["videos", "racket-images"];
 
 Deno.serve(async (req) => {
   const pre = preflight(req);

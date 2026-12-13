@@ -1,6 +1,6 @@
 # DataPlay
 
-Análise de vídeos de **beach tennis** com IA: o jogador envia um vídeo, recebe um relatório por habilidade, mapa de calor e distância percorrida, conversa com um treinador virtual, avalia a raquete por foto e gera vídeos curtos (Shorts) para redes sociais.
+Análise de vídeos de **beach tennis** com IA: o jogador envia um vídeo, recebe um relatório por habilidade, mapa de calor e distância percorrida, conversa com um treinador virtual, vê a técnica do corpo (esqueleto) nos lances, avalia a raquete por foto e fala com o suporte pelo app.
 
 **Lançamento atual: web PWA** (instalável no celular). O app nativo (Expo) existe no repositório, mas está parado e fica para depois.
 
@@ -19,11 +19,12 @@ Análise de vídeos de **beach tennis** com IA: o jogador envia um vídeo, receb
 - **Evolução e metas**, **plano de treino** com check-in e lembretes (18h de Brasília, só se o ritmo da semana estiver atrasado).
 - **Treinador virtual** (`/coach`): chat com o contexto do jogador montado no servidor e cota diária por plano. Pergunta por voz **sem custo**: ditado do próprio navegador (botão 🎤) ou o microfone do teclado do celular. Nenhum áudio vai ao servidor.
 - **Raquete por foto**: a IA lê marca e modelo, busca especificações e preço em R$ na web (só aceita fonte realmente recuperada) e calcula no servidor a nota de aderência ao perfil. O usuário pode corrigir marca/modelo e **apagar a raquete e a foto**.
-- **Shorts / melhores momentos**: MP4 vertical 1080×1920 com os trechos apontados na análise, estilos (narrador, cinematográfico, coach), replay em câmera lenta, narração pré-gravada (Atlas, Orion, Helios, Dinâmico) e desfoque de privacidade fora da quadra e nos rostos de outros jogadores.
+- **Suporte**: botão ao lado do sino abre a tela Suporte (tabela `support_tickets`, até 10 chamados por dia). A equipe responde pela aba Suporte do Painel GTS (função `admin`, com sugestão de resposta por IA) e a resposta avisa a pessoa no sino.
+- O recurso "vídeo para redes" (Shorts) foi retirado em 13/12/2026 (migração 0026).
 - **Planos e créditos** via Stripe: Gratuito, Pro (assinatura), pacotes avulsos (validade 12 meses) e Day Use (24 h).
 - **Avisos**: notificações no app (geradas por gatilho no banco) e web push (VAPID).
 - **Administração** (só quem está em `public.admins`): painel DataPlay (cadastros, ativos, funil, planos, usuários com e-mail mascarado) e calculadora de custos com o uso real de tokens.
-- **Apagar análise**: remove vídeo, relatório e Shorts (não devolve créditos).
+- **Apagar análise**: remove vídeo e relatório (não devolve créditos).
 
 ## Como as peças se conectam
 
@@ -31,7 +32,7 @@ Análise de vídeos de **beach tennis** com IA: o jogador envia um vídeo, receb
 2. O navegador envia o vídeo direto ao Storage; `complete-upload` confere o arquivo e coloca a análise na fila.
 3. O worker pega o job (`claim_analysis_job`, `SKIP LOCKED`), extrai até `MAX_FRAMES` quadros, roda o rastreamento (se houver marcação), chama a IA, valida o JSON com zod e grava o resultado e o consumo do crédito numa única transação.
 4. Falha recuperável reenfileira (até `MAX_ATTEMPTS`); falha definitiva marca `failed` e **devolve o crédito**. Um gatilho cria o aviso ao usuário.
-5. No tempo livre, o worker gera Shorts, envia push, apaga vídeos vencidos (30 dias), expira créditos com validade e envia lembretes de treino.
+5. No tempo livre, o worker envia push, apaga vídeos vencidos (30 dias), expira créditos com validade e envia lembretes de treino.
 
 ## Edge Functions (`supabase/functions`)
 
@@ -40,11 +41,11 @@ Todas validam o token do usuário no código (publicadas com `verify_jwt` deslig
 | Função | Para quê |
 |---|---|
 | `create-analysis`, `complete-upload`, `cancel-analysis`, `delete-analysis` | Ciclo da análise |
-| `highlight-request`, `short-style`, `media-url` | Shorts e URLs assinadas de foto/vídeo |
+| `media-url` | URL assinada da foto da raquete |
 | `racket-upload-url`, `racket-analyze`, `racket-delete` | Raquete por foto |
 | `coach-chat` | Treinador virtual |
 | `billing-checkout`, `billing-portal`, `stripe-webhook` | Pagamentos (o webhook verifica a assinatura do Stripe) |
-| `admin` | Painel GTS: visão geral, dar créditos e excluir conta (só `ADMIN_EMAILS` ou a tabela `admins`) |
+| `admin` | Painel GTS: visão geral, dar créditos, excluir conta e responder chamados de suporte (só `ADMIN_EMAILS` ou a tabela `admins`) |
 
 Código compartilhado em `_shared/`. `court.ts` e `athlete.ts` têm a fonte da verdade em `worker/src` e são copiados para `supabase/functions/_shared` e `web/src/lib` por `scripts/sync-shared.sh` (um teste falha se divergirem).
 
@@ -56,7 +57,7 @@ Migrations numeradas de `0001` a `0021`. Pontos principais: RLS em todas as tabe
 
 **Site (Netlify, públicas):** `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (já em `netlify.toml`), `VITE_VAPID_PUBLIC_KEY` (opcional, push).
 
-**Edge Functions (Supabase → Edge Functions → Secrets):** `AI_PROVIDER=anthropic`, `AI_API_KEY`, `AI_MODEL`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SITE_URL`. Opcionais: `STORAGE_BUCKET` (padrão `dataplay`), `VIDEO_RETENTION_DAYS` (30), `RACKET_ID_DAILY_LIMIT` (10), `HIGHLIGHT_DAILY_LIMIT` (5).
+**Edge Functions (Supabase → Edge Functions → Secrets):** `AI_PROVIDER=anthropic`, `AI_API_KEY`, `AI_MODEL`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SITE_URL`. Opcionais: `STORAGE_BUCKET` (padrão `dataplay`), `VIDEO_RETENTION_DAYS` (30), `RACKET_ID_DAILY_LIMIT` (10), `SUPPORT_AI_MODEL` (padrão `claude-haiku-5-5`, só para a sugestão de resposta do suporte).
 
 **Worker (Railway → Variables):** `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL` (padrão `claude-sonnet-5-5`). Opcionais: `MAX_FRAMES` (12), `FRAME_WIDTH` (768), `AI_MAX_OUTPUT_TOKENS` (16000; o raciocínio do modelo conta nesse limite), `MAX_ATTEMPTS` (3), `STALE_SECONDS` (900), `POLL_MS` (5000), `TRACK_FPS` (5), `TRACK_MAX_SECONDS` (300), `TRACK_MIN_SCORE` (0.35), `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT`, `FONT_FILE`, `LOGO_FILE`. O `Dockerfile` baixa o detector **YOLOX-s (Apache-2.0)** e define `PERSON_MODEL_PATH`/`PERSON_MODEL_FORMAT`; sem o modelo, o mapa de calor fica "indisponível" e o resto funciona. Também baixa o modelo de pose **RTMPose-m** (OpenMMLab, versão fixa) e define `POSE_MODEL_PATH`; opcionais `POSE_MIN_SCORE` (0.3), `POSE_FPS` (10), `POSE_WINDOW_S` (1). Sem o modelo, o card "Técnica do corpo" fica "indisponível". A licença dos pesos do RTMPose (treinados com bases de imagens de pesquisa) deve passar por revisão jurídica antes de divulgar em escala.
 

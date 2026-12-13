@@ -1,4 +1,4 @@
-// Apaga uma análise do usuário: arquivos (vídeo e vídeo de melhores momentos) e todos os registros ligados a ela.
+// Apaga uma análise do usuário: arquivos (vídeo) e todos os registros ligados a ela.
 // Não devolve créditos (a análise já foi feita). Análises em andamento não podem ser apagadas.
 import { admin, BUCKET, getUserId, json, preflight } from "../_shared/common.ts";
 
@@ -22,15 +22,13 @@ Deno.serve(async (req) => {
     const { data: v } = await db.from("videos").select("storage_key").eq("id", job.video_id).eq("user_id", userId).maybeSingle();
     if (v?.storage_key) keys.push(v.storage_key);
   }
-  const { data: hl } = await db.from("highlight_videos").select("storage_key").eq("analysis_job_id", job.id).eq("user_id", userId);
-  for (const h of hl ?? []) if (h.storage_key) keys.push(h.storage_key);
 
   // Primeiro os arquivos: se falhar, nada no banco é apagado e o usuário pode tentar de novo.
   if (keys.length) {
     const { error } = await db.storage.from(BUCKET()).remove(keys);
     if (error) { console.error("delete-analysis storage", error.message); return json({ error: "internal" }, 502); }
   }
-  const { error: e1 } = await db.from("analysis_jobs").delete().eq("id", job.id).eq("user_id", userId); // resultados e vídeos de melhores momentos saem em cascata
+  const { error: e1 } = await db.from("analysis_jobs").delete().eq("id", job.id).eq("user_id", userId); // resultados saem em cascata
   if (e1) { console.error("delete-analysis db", e1.code); return json({ error: "internal" }, 500); }
   if (job.video_id) await db.from("videos").delete().eq("id", job.video_id).eq("user_id", userId);
   return json({ ok: true });

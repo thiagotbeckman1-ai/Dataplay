@@ -29,7 +29,8 @@ export function Privacy() {
         <li><b>Dados de saúde (opcional e sensível):</b> regiões com lesão ou dor, situação e observações. Só são usados se você marcar o consentimento específico no perfil, e servem apenas para adaptar exercícios, respostas do treinador e a nota de aderência da raquete.</li>
         <li><b>Vídeos de jogo</b> que você envia, a marcação dos cantos da quadra e o toque que indica você no vídeo.</li>
         <li><b>Fotos da raquete</b> que você envia.</li>
-        <li><b>Resultados gerados:</b> análises, métricas (como mapa de calor e distância), metas, plano de treino e vídeos de melhores momentos.</li>
+        <li><b>Resultados gerados:</b> análises, métricas (como mapa de calor e distância), metas e plano de treino.</li>
+        <li><b>Mensagens de suporte</b> que você envia pelo botão Suporte e as nossas respostas.</li>
         <li><b>Mensagens ao treinador virtual.</b> Se você falar a pergunta, a voz é convertida em texto pelo seu próprio aparelho; nenhum áudio é enviado para nós.</li>
         <li><b>Compras e créditos:</b> plano, compras e movimentação de créditos. Os dados do cartão são tratados diretamente pelo processador de pagamentos (Stripe); não temos acesso ao número do cartão.</li>
         <li><b>Notificações:</b> se você ativar, o endereço técnico de notificação do seu aparelho.</li>
@@ -37,7 +38,7 @@ export function Privacy() {
       </ul>
 
       <h2>3. Para que usamos</h2>
-      <p>Para criar e manter sua conta, analisar os vídeos e fotos que você enviar, gerar relatórios, métricas, vídeos de melhores momentos e respostas do treinador, processar pagamentos e créditos, enviar avisos que você ativou, prevenir fraude e abuso, dar suporte e melhorar o produto.</p>
+      <p>Para criar e manter sua conta, analisar os vídeos e fotos que você enviar, gerar relatórios, métricas e respostas do treinador, processar pagamentos e créditos, enviar avisos que você ativou, prevenir fraude e abuso, dar suporte e melhorar o produto.</p>
 
       <h2>4. Bases legais</h2>
       <ul>
@@ -48,7 +49,7 @@ export function Privacy() {
       </ul>
 
       <h2>5. Pessoas que aparecem nos vídeos</h2>
-      <p>Seus vídeos podem mostrar outros jogadores e pessoas ao redor da quadra. Ao enviar, você declara que tem autorização delas. A análise se concentra no jogador que você marcar. Usamos um detector automático de pessoas só para localizar jogadores na imagem; ele não identifica quem é cada pessoa. No vídeo de melhores momentos, oferecemos desfoque automático do entorno da quadra e do rosto dos outros jogadores, que pode falhar em alguns quadros: confira antes de publicar. Quem publica o vídeo nas redes sociais é você.</p>
+      <p>Seus vídeos podem mostrar outros jogadores e pessoas ao redor da quadra. Ao enviar, você declara que tem autorização delas. A análise se concentra no jogador que você marcar. Usamos um detector automático de pessoas só para localizar jogadores na imagem; ele não identifica quem é cada pessoa. Nos lances apontados pela análise, um modelo de pose estima a posição das articulações (joelhos, cotovelos, punhos) só do jogador marcado, para calcular ângulos de técnica; ele também não identifica a pessoa.</p>
 
       <h2>6. Com quem compartilhamos</h2>
       <p>Usamos fornecedores contratados que tratam os dados apenas para prestar o serviço, com medidas de segurança adequadas:</p>
@@ -68,8 +69,7 @@ export function Privacy() {
       <h2>8. Por quanto tempo guardamos</h2>
       <ul>
         <li>Vídeos originais: apagados automaticamente 30 dias após o envio.</li>
-        <li>Vídeos de melhores momentos: apagados automaticamente 30 dias após serem gerados.</li>
-        <li>Conta, perfil, análises, fotos da raquete e mensagens: enquanto sua conta existir. Você pode apagar análises e raquetes a qualquer momento.</li>
+        <li>Conta, perfil, análises, fotos da raquete, mensagens e chamados de suporte: enquanto sua conta existir. Você pode apagar análises e raquetes a qualquer momento.</li>
         <li>Ao excluir a conta, apagamos seus dados e arquivos. Registros de pagamento ficam com o processador de pagamentos pelo prazo exigido por lei.</li>
       </ul>
 
@@ -97,7 +97,7 @@ export function Terms() {
       <p>Ao criar uma conta, você concorda com estes termos e com a <Link to="/privacidade">Política de Privacidade</Link>. “DataPlay”, “nós” e “nosso” se referem a {LEGAL.controller}.</p>
 
       <h2>1. O serviço</h2>
-      <p>O DataPlay analisa vídeos de beach tennis com inteligência artificial e oferece relatório por habilidade, mapa de calor e métricas de movimentação, treinador virtual, avaliação de raquete por foto, metas, plano de treino e vídeos de melhores momentos para compartilhar.</p>
+      <p>O DataPlay analisa vídeos de beach tennis com inteligência artificial e oferece relatório por habilidade, mapa de calor e métricas de movimentação, treinador virtual, avaliação de raquete por foto, metas e plano de treino.</p>
 
       <h2>2. Conta</h2>
       <p>Você deve ter 18 anos ou mais, informar dados verdadeiros e proteger sua senha. Você é responsável pelas atividades da sua conta.</p>
@@ -123,7 +123,7 @@ export function Terms() {
       <p>É proibido tentar acessar dados de outras contas, burlar o sistema de créditos ou de pagamento, automatizar o uso de forma abusiva ou sobrecarregar a plataforma.</p>
 
       <h2>7. Propriedade intelectual</h2>
-      <p>A marca, o design, o software e as vozes de narração do DataPlay pertencem a {LEGAL.controller} ou a seus licenciantes.</p>
+      <p>A marca, o design, e o software do DataPlay pertencem a {LEGAL.controller} ou a seus licenciantes.</p>
 
       <h2>8. Disponibilidade e responsabilidade</h2>
       <p>O serviço pode ficar indisponível para manutenção ou por falhas de fornecedores. Nos limites da lei, não respondemos por perdas indiretas nem por decisões tomadas com base nos resultados.</p>

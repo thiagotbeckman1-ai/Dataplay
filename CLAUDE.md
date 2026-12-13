@@ -11,7 +11,7 @@ Guia para o Claude Code trabalhar neste repositório. Leia o `README.md` para a 
 - `web/`: React 18 + Vite + TS + React Query + react-router. Telas em `src/pages`, componentes em `src/components`, consultas em `src/lib/queries.ts`, chamadas às funções em `src/lib/api.ts` (`callFunction`, `ERROR_TEXT`).
 - `supabase/migrations/`: SQL numerado `NNNN_nome.sql` (próximo número = maior + 1). RLS em tudo; escrita sensível só por service role.
 - `supabase/functions/`: Edge Functions Deno, uma pasta por função, helpers em `_shared/` (`common.ts`: `admin()`, `getUserId()`, `json()`, `preflight()`, `BUCKET()`).
-- `worker/`: Node + tsx + ffmpeg. Loop em `src/index.ts`; pipeline de análise em `src/pipeline.ts`; Shorts em `src/highlights/`; rastreamento em `court.ts`, `tracker.ts`, `movement.ts`, `detector.ts`, `measure.ts`.
+- `worker/`: Node + tsx + ffmpeg. Loop em `src/index.ts`; pipeline de análise em `src/pipeline.ts`; esqueleto (pose) em `src/pose.ts` e `src/poseRun.ts`; rastreamento em `court.ts`, `tracker.ts`, `movement.ts`, `detector.ts`, `measure.ts`.
 - Módulos puros compartilhados (`court.ts`, `athlete.ts`): editar em `worker/src` e copiar com `scripts/sync-shared.sh` (no Windows, use o Git Bash).
 
 ## Serviços e IDs (não são segredos)
