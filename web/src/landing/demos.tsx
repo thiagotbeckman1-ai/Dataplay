@@ -121,35 +121,27 @@ export function DemoRacket() {
   );
 }
 
-/** Esqueleto ilustrativo (saque, braço no alto). */
-function PoseArt({ h = 150 }: { h?: number }) {
-  const P: Record<string, [number, number]> = { n: [50, 18], ls: [38, 34], rs: [62, 34], le: [32, 52], lw: [36, 68], re: [68, 18], rw: [72, 2], lh: [42, 66], rh: [58, 66], lk: [38, 88], rk: [62, 86], la: [40, 110], ra: [60, 110] };
-  const L = [["ls", "rs"], ["ls", "le"], ["le", "lw"], ["rs", "re"], ["re", "rw"], ["ls", "lh"], ["rs", "rh"], ["lh", "rh"], ["lh", "lk"], ["lk", "la"], ["rh", "rk"], ["rk", "ra"]];
-  return (
-    <svg viewBox="0 -4 100 118" height={h} role="img" aria-label="Esqueleto do corpo no saque">
-      <rect x="0" y="-4" width="100" height="118" rx="8" fill="#c88a3e" opacity=".35" />
-      <circle cx="50" cy="16" r="7" fill="none" stroke="#4ade80" strokeWidth="3" />
-      {L.map(([a, b]) => <line key={a + b} x1={P[a][0]} y1={P[a][1]} x2={P[b][0]} y2={P[b][1]} stroke="#4ade80" strokeWidth="3.5" strokeLinecap="round" />)}
-      {Object.entries(P).filter(([k]) => k !== "n").map(([k, [x, y]]) => <circle key={k} cx={x} cy={y} r="2.6" fill="#fff" />)}
-    </svg>
-  );
+/** Foto real de um lance analisado pelo DataPlay, com o esqueleto desenhado pelo modelo de pose. */
+function PoseShot({ h = 150 }: { h?: number }) {
+  return <img src="/landing/pose-voleio.jpg" height={h} style={{ width: "auto", height: h, borderRadius: 10, objectFit: "cover", flex: "none" }} alt="Jogador de costas num voleio, com o esqueleto do corpo desenhado" loading="lazy" />;
 }
 
 export function DemoPose() {
   return (
     <AppScreen title="Técnica do corpo">
       <section className="card">
-        <h2>Técnica do corpo (esqueleto)</h2>
+        <h2>Técnica do corpo</h2>
         <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-          <PoseArt h={170} />
-          <div style={{ display: "grid", gap: 4 }}>
-            <b>Saque · 0:32</b>
-            <span><b>34°</b> <span className="mu">flexão do joelho</span></span>
-            <span><b>171°</b> <span className="mu">cotovelo no ponto mais alto</span></span>
-            <span><b>Sim</b> <span className="mu">contato acima da cabeça</span></span>
+          <PoseShot h={170} />
+          <div style={{ display: "grid", gap: 6 }}>
+            <b>Voleio · 0:01</b>
+            <span className="mu" style={{ fontSize: 13 }}>Ponto forte</span>
+            <span><b>36°</b> <span className="mu">flexão do joelho</span></span>
+            <span className="chip" style={{ justifySelf: "start" }}>✓ Joelhos flexionados</span>
+            <span className="mu" style={{ fontSize: 13 }}>Base baixa ajuda no equilíbrio e no impulso.</span>
           </div>
         </div>
-        <span className="mu" style={{ fontSize: 12 }}>Exemplo ilustrativo. Ângulos estimados a partir de uma única câmera.</span>
+        <span className="mu" style={{ fontSize: 12 }}>Lance de uma análise real. Ângulos estimados a partir de uma única câmera.</span>
       </section>
     </AppScreen>
   );
@@ -253,7 +245,7 @@ export function FeatureThumb({ kind }: { kind: "analise" | "calor" | "treinador"
     <div className="lp-thumb lp-thumb-racket"><RacketArt /><div><span className="big">8,5</span><span className="mu">/10 de aderência</span><span className="chip">Gota · equilíbrio médio</span></div></div>
   );
   if (kind === "esqueleto") return (
-    <div className="lp-thumb lp-thumb-racket"><PoseArt h={128} /><div><span className="big">171°</span><span className="mu">cotovelo no saque</span><span className="chip">Joelhos flexionados</span></div></div>
+    <div className="lp-thumb lp-thumb-racket"><PoseShot h={128} /><div><span className="big">36°</span><span className="mu">joelho no voleio</span><span className="chip">Joelhos flexionados</span></div></div>
   );
   return (
     <div className="lp-thumb lp-thumb-evo">

@@ -26,3 +26,14 @@
   for = "/manifest.webmanifest"
   [headers.values]
     Content-Type = "application/manifest+json"
+
+# Cabeçalhos de segurança (relatório DPO 13/12/2026). Ao usar um serviço externo novo no navegador, libere o domínio na CSP.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://kskvjuyiqgofeanlmnsn.supabase.co; media-src 'self' blob: https://kskvjuyiqgofeanlmnsn.supabase.co; connect-src 'self' https://kskvjuyiqgofeanlmnsn.supabase.co wss://kskvjuyiqgofeanlmnsn.supabase.co; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), geolocation=(), payment=(), usb=(), microphone=(self)"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
