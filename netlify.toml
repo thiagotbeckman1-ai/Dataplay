@@ -8,6 +8,9 @@
   # Valores públicos por desenho (URL e chave anon já vão no JavaScript do navegador; o acesso é protegido por RLS).
   # Nunca coloque aqui a chave service_role.
   VITE_SUPABASE_URL = "https://kskvjuyiqgofeanlmnsn.supabase.co"
+  # Chave PÚBLICA do Cloudflare Turnstile (anti-robô no cadastro e login). Vazia = sem verificação.
+  # Só ligue o CAPTCHA no Supabase depois de publicar o site com esta chave preenchida.
+  VITE_TURNSTILE_SITE_KEY = ""
   VITE_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtza3ZqdXlpcWdvZmVhbmxtbnNuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1NjQ5MDgsImV4cCI6MjExMTE0MDkwOH0.ew0q25pDVdvvjqezqp4mthywaP26YdrHRDuem7Y2r8I"
 
 # App de página única: qualquer rota abre o index.html
@@ -31,7 +34,7 @@
 [[headers]]
   for = "/*"
   [headers.values]
-    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://kskvjuyiqgofeanlmnsn.supabase.co; media-src 'self' blob: https://kskvjuyiqgofeanlmnsn.supabase.co; connect-src 'self' https://kskvjuyiqgofeanlmnsn.supabase.co wss://kskvjuyiqgofeanlmnsn.supabase.co; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://kskvjuyiqgofeanlmnsn.supabase.co; media-src 'self' blob: https://kskvjuyiqgofeanlmnsn.supabase.co; connect-src 'self' https://kskvjuyiqgofeanlmnsn.supabase.co wss://kskvjuyiqgofeanlmnsn.supabase.co; font-src 'self' data:; worker-src 'self' blob:; frame-src https://challenges.cloudflare.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
     X-Frame-Options = "DENY"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"

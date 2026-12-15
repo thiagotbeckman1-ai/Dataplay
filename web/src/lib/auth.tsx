@@ -28,6 +28,7 @@ export const useAuth = () => useContext(Ctx);
 
 /** Mensagens do Supabase Auth em português (as mais comuns). */
 export function authError(m: string): string {
+  if (/captcha/i.test(m)) return "A verificação anti-robô falhou ou venceu. Aguarde ela terminar de novo e tente outra vez.";
   if (/token has expired|invalid|otp/i.test(m)) return "Código inválido ou vencido. Confira os números ou peça um novo código.";
   if (/rate limit|too many|security purposes/i.test(m)) return "Muitas tentativas em pouco tempo. Aguarde um minuto e tente de novo.";
   if (/already registered/i.test(m)) return "Este e-mail já tem conta. Entre ou use \"Esqueci minha senha\".";
