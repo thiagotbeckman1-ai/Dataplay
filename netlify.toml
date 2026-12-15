@@ -10,7 +10,7 @@
   VITE_SUPABASE_URL = "https://kskvjuyiqgofeanlmnsn.supabase.co"
   # Chave PÚBLICA do Cloudflare Turnstile (anti-robô no cadastro e login). Vazia = sem verificação.
   # Só ligue o CAPTCHA no Supabase depois de publicar o site com esta chave preenchida.
-  VITE_TURNSTILE_SITE_KEY = ""
+  VITE_TURNSTILE_SITE_KEY = "0x4AAAAAAGw27UWCrJ8wosMx"
   VITE_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtza3ZqdXlpcWdvZmVhbmxtbnNuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1NjQ5MDgsImV4cCI6MjExMTE0MDkwOH0.ew0q25pDVdvvjqezqp4mthywaP26YdrHRDuem7Y2r8I"
 
 # App de página única: qualquer rota abre o index.html
