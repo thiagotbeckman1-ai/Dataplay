@@ -41,8 +41,8 @@ export default function Coach() {
     }
   };
 
-  const send = async () => {
-    const q = text.trim();
+  const send = (override?: string) => sendText((override ?? text).trim());
+  const sendText = async (q: string) => {
     if (!q || sending) return;
     setSending(true); setError(""); setText("");
     setMsgs((m) => [...m, { role: "user", content: q }]);
@@ -74,11 +74,11 @@ export default function Coach() {
         <div ref={bottom} />
         {error && <span className="er" role="alert">{error}</span>}
         <div className="send">
-          <input value={text} maxLength={1000} placeholder={speechOk ? "Digite ou toque no 🎤 e fale" : "Digite ou use o 🎤 do teclado"} aria-label="Mensagem" disabled={sending}
+          <input value={text} maxLength={1000} placeholder={speechOk ? "Digite ou toque no 🎤, fale e toque em ⏹ para enviar" : "Digite ou use o 🎤 do teclado"} aria-label="Mensagem" disabled={sending}
             enterKeyHint="send" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} />
           {showMic
-            ? <SpeechButton base={text} onText={setText} onListening={setListening} onError={setError} onUnavailable={() => setSpeechOk(false)} disabled={sending} />
-            : <button className="btn" onClick={send} disabled={sending || !text.trim()}>Enviar</button>}
+            ? <SpeechButton base={text} onText={setText} onListening={setListening} onError={setError} onUnavailable={() => setSpeechOk(false)} onDone={(t) => send(t)} disabled={sending} />
+            : <button className="btn" onClick={() => send()} disabled={sending || !text.trim()}>Enviar</button>}
         </div>
         {!speechOk && <span className="mu" style={{ fontSize: 13 }}>Para falar a pergunta, toque no campo e use o microfone do teclado do celular (grátis, o texto aparece no campo).</span>}
         {usage && <span className="mu" style={{ fontSize: 13 }}>Mensagens hoje: {usage.used}/{usage.limit}</span>}

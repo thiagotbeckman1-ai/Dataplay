@@ -16,12 +16,14 @@ export const canSpeech = () => typeof window !== "undefined" && !isIOS() && !!Ct
  * Alguns navegadores encerram o ditado após um silêncio; enquanto o botão estiver ligado, abrimos uma nova sessão e mantemos o texto já reconhecido.
  * Se o navegador não permitir o serviço (ex.: app instalado no iPhone), chama onUnavailable para a tela orientar o uso do microfone do teclado.
  */
-export function SpeechButton({ base, onText, onListening, onError, onUnavailable, disabled }: {
-  base: string; onText: (t: string) => void; onListening: (on: boolean) => void; onError: (m: string) => void; onUnavailable?: () => void; disabled?: boolean;
+export function SpeechButton({ base, onText, onListening, onError, onUnavailable, onDone, disabled }: {
+  base: string; onText: (t: string) => void; onListening: (on: boolean) => void; onError: (m: string) => void; onUnavailable?: () => void; onDone?: (t: string) => void; disabled?: boolean;
 }) {
   const [on, setOn] = useState(false);
   const rec = useRef<Rec | null>(null);
   const want = useRef(false);
+  const stopped = useRef(false); // a pessoa tocou em parar
+  const latest = useRef(""); // último texto reconhecido
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => { want.current = false; clearTimeout(timer.current); rec.current?.abort(); }, []);
 
@@ -35,7 +37,8 @@ export function SpeechButton({ base, onText, onListening, onError, onUnavailable
     r.onresult = (e) => {
       let t = ""; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
       heard = t;
-      onText((prefix + t).slice(0, 1000));
+      latest.current = (prefix + t).slice(0, 1000);
+      onText(latest.current);
     };
     r.onerror = (e) => {
       if (e.error === "aborted" || (e.error === "no-speech" && want.current)) return;
@@ -45,7 +48,7 @@ export function SpeechButton({ base, onText, onListening, onError, onUnavailable
       else onError("Não consegui entender o áudio agora. Tente de novo, digite ou use o microfone do teclado.");
     };
     r.onend = () => {
-      if (!want.current) { finish(); return; }
+      if (!want.current) { const send = stopped.current; stopped.current = false; finish(); if (send && latest.current.trim()) onDone?.(latest.current.trim()); return; }
       const next = (prefix + heard).trim();
       begin(next ? next + " " : ""); // silêncio encerrou a sessão: continua ouvindo
     };
@@ -62,10 +65,10 @@ export function SpeechButton({ base, onText, onListening, onError, onUnavailable
   };
 
   const start = () => {
-    want.current = true; onError(""); setOn(true); onListening(true);
+    want.current = true; stopped.current = false; latest.current = base; onError(""); setOn(true); onListening(true);
     begin(base.trim() ? base.trim() + " " : "");
   };
-  const stop = () => { want.current = false; rec.current?.stop(); };
+  const stop = () => { want.current = false; stopped.current = true; rec.current?.stop(); };
 
   return on
     ? <button type="button" className="btn mic rec-on" aria-label="Parar de ouvir" onClick={stop}>⏹</button>
