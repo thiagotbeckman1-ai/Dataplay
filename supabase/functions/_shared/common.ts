@@ -2,7 +2,9 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, content-type, apikey",
+  // O supabase-js do navegador manda também x-client-info (e às vezes x-supabase-api-version e x-region): sem eles na lista, o navegador barra a chamada.
+  "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info, x-supabase-api-version, x-region",
+  "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
 };
 
 export const json = (body: unknown, status = 200) =>
